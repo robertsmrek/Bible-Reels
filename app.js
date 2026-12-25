@@ -24,9 +24,11 @@ B.forEach((b,bi)=>{
         cur.i.push({g,t,h,n:pi?'':v[0],end:pi===ps.length-1});cur.len+=t.length})});
     Object.assign(bk.ch.at(-1),{v1:VERSES.length,c1:CARDS.length})});
   bk.v1=VERSES.length;bk.c1=CARDS.length;BOOKS.push(bk)});
+// part 2 = books outside the Bible (Enoch); they never count into the progress of the Bible
+const inB=b=>b.t<2,NVB=VERSES.filter(v=>inB(BOOKS[v.b])).length;
 const NV=VERSES.length,NT=BOOKS.findIndex(b=>b.t===1);
 BOOKS.forEach(b=>{b.len=0;for(let i=b.v0;i<b.v1;i++)b.len+=VERSES[i].len;b.read=0});
-const TOTAL=BOOKS.reduce((s,b)=>s+b.len,0);
+const TOTAL=BOOKS.filter(inB).reduce((s,b)=>s+b.len,0);
 const cardOf=g=>{let a=0,z=CARDS.length-1;while(a<z){const m=a+z>>1;CARDS[m].i.at(-1).g>=g?z=m:a=m+1}return a};
 const refOf=k=>{const a=VERSES[k.i[0].g].n,z=VERSES[k.i.at(-1).g].n;return`${BOOKS[k.b].name} ${k.c+1},${a}${z!==a?'–'+z:''}`};
 
@@ -34,9 +36,9 @@ const refOf=k=>{const a=VERSES[k.i[0].g].n,z=VERSES[k.i.at(-1).g].n;return`${BOO
 const chaps=f=>BOOKS.flatMap((b,bi)=>f(b,bi)?b.ch.map((c,ci)=>({b:bi,c:ci,len:VERSES.slice(c.v0,c.v1).reduce((s,v)=>s+v.len,0)})):[]);
 const PSALMS=BOOKS.findIndex(b=>b.ab==='Ž'),PROV=PSALMS+1;
 const PLANS={
-  rok:{name:'Celá Biblia za rok',days:365,about:'Každý deň kúsok Starého zákona, k tomu žalm alebo Nový zákon.',tracks:()=>[chaps((b,i)=>!b.t&&i!==PSALMS),chaps((b,i)=>i===PSALMS),chaps(b=>b.t)]},
+  rok:{name:'Celá Biblia za rok',days:365,about:'Každý deň kúsok Starého zákona, k tomu žalm alebo Nový zákon.',tracks:()=>[chaps((b,i)=>!b.t&&i!==PSALMS),chaps((b,i)=>i===PSALMS),chaps(b=>b.t===1)]},
   evanjelia:{name:'Evanjeliá za 30 dní',days:30,about:'Matúš, Marek, Lukáš a Ján. Najlepší začiatok.',tracks:()=>[chaps((b,i)=>i>=NT&&i<NT+4)]},
-  nz:{name:'Nový zákon za 90 dní',days:90,about:'Od Matúša po Zjavenie.',tracks:()=>[chaps(b=>b.t)]},
+  nz:{name:'Nový zákon za 90 dní',days:90,about:'Od Matúša po Zjavenie.',tracks:()=>[chaps(b=>b.t===1)]},
   zalmy:{name:'Žalmy za 60 dní',days:60,about:'Dva až tri žalmy denne.',tracks:()=>[chaps((b,i)=>i===PSALMS)]},
   prislovia:{name:'Príslovia na mesiac',days:31,about:'Každý deň jedna kapitola.',tracks:()=>[chaps((b,i)=>i===PROV)]}};
 // days of a plan, split by length of text; a day never stays empty in a track that has enough chapters
@@ -53,8 +55,8 @@ const S={v:0,last:[0,-1],read:'',scrolls:0,sec:0,days:{},mk:{},fs:22,theme:'dark
 // text fixes removed a few bogus verses, so positions saved by version 1 are shifted
 const GONE=window.GONE||[],shift=g=>g-GONE.filter(x=>x<g).length;
 const isMarked=g=>S.mk[g]>0,marks=()=>Object.keys(S.mk).filter(isMarked).map(Number).sort((a,b)=>S.mk[b]-S.mk[a]);
-const R=new Uint8Array(NV);let nRead=0;
-const setRead=g=>{if(R[g])return 0;R[g]=1;nRead++;BOOKS[VERSES[g].b].read+=VERSES[g].len;return VERSES[g].len};
+const R=new Uint8Array(NV);let nRead=0,nBib=0;
+const setRead=g=>{if(R[g])return 0;R[g]=1;nRead++;if(inB(BOOKS[VERSES[g].b]))nBib++;BOOKS[VERSES[g].b].read+=VERSES[g].len;return VERSES[g].len};
 const enc=()=>{const o=[];for(let i=0;i<NV;i++)if(R[i]){let j=i;while(R[j+1])j++;o.push(i+'-'+j);i=j}return o.join(',')};
 const dec=(s,f)=>String(s||'').split(',').forEach(x=>{const[a,b]=x.split('-').map(n=>f(+n));if(x&&a>=0&&b<NV)for(let i=a;i<=b;i++)setRead(i)});
 // two devices: what was read is united, counters keep the higher value, position follows the newer device
@@ -222,7 +224,7 @@ const day=()=>S.days[iso()]||(S.days[iso()]={c:0,s:0,n:0});
 const need=i=>Math.max(1500,CARDS[i].len*16);
 function credit(){const now=Date.now();if(cur<0||spec||credited||document.hidden||tab!=='home'||!$('#sheet').hidden||now-since<need(cur))return;
   credited=true;let n=0;const b=BOOKS[CARDS[cur].b],was=b.read,had=nRead;for(const x of CARDS[cur].i)if(x.end)n+=setRead(x.g);
-  day().c+=n;day().v=(day().v||0)+nRead-had;if(S.back&&mode!=='set')S.back.n++;run++;if(mode!=='set'&&!away()&&(nRead>had||run>1))S.rd=CARDS[cur].i[0].g;save();header();if(was<b.len&&b.read===b.len)toast(nRead===NV?'Prečítal si celú Bibliu':`Dočítaná kniha: ${b.name}`)}
+  day().c+=n;day().v=(day().v||0)+nRead-had;if(S.back&&mode!=='set')S.back.n++;run++;if(mode!=='set'&&!away()&&(nRead>had||run>1))S.rd=CARDS[cur].i[0].g;save();header();if(was<b.len&&b.read===b.len)toast(nBib===NVB&&inB(b)?'Prečítal si celú Bibliu':`Dočítaná kniha: ${b.name}`)}
 let tick=Date.now();
 setInterval(()=>{const now=Date.now(),dt=now-tick;tick=now;
   if(document.hidden||tab!=='home'||cur<0||!$('#sheet').hidden||dt>3000||spec==='done'){since+=dt;return}
@@ -233,11 +235,11 @@ addEventListener('pointerdown',()=>touched=Date.now(),{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();if(dirty)save(true)}else{kick();if(ref&&Date.now()-pulled>30000)pull().catch(()=>{})}});
 addEventListener('pagehide',()=>dirty&&save(true));
 
-const part=b=>100*b.read/b.len,sumPart=t=>{let r=0,l=0;for(const b of BOOKS)if(t===undefined||b.t===t){r+=b.read;l+=b.len}return 100*r/l};
+const part=b=>100*b.read/b.len,sumPart=t=>{let r=0,l=0;for(const b of BOOKS)if(t===undefined?inB(b):b.t===t){r+=b.read;l+=b.len}return 100*r/l};
 const pct=p=>p<=0?'0 %':p<.01?'<0,01 %':p>=100?'100 %':(p<1?p.toFixed(2):p<99.95?p.toFixed(1):'99,9').replace('.',',')+' %';
 function header(){if(cur<0)return;const k=CARDS[cur],b=BOOKS[k.b],c=b.ch[k.c],on=isMarked(k.i[0].g);
   const T=mode!=='free'?DECK.filter(x=>typeof x==='number'):0;
-  $('#where').textContent=`${b.name} ${k.c+1}`;$('#ref').textContent=T&&mode==='set'?`${SET.name}, ${T.indexOf(cur)+1} z ${T.length}`:T?`Strana ${T.indexOf(cur)+1} z ${T.length}, deň ${planDay+1} z ${PLANS[S.plan].days}`:`Strana ${cur-c.c0+1} z ${c.c1-c.c0}, Biblia ${pct(sumPart())}`;
+  $('#where').textContent=`${b.name} ${k.c+1}`;$('#ref').textContent=T&&mode==='set'?`${SET.name}, ${T.indexOf(cur)+1} z ${T.length}`:T?`Strana ${T.indexOf(cur)+1} z ${T.length}, deň ${planDay+1} z ${PLANS[S.plan].days}`:`Strana ${cur-c.c0+1} z ${c.c1-c.c0}, ${inB(b)?'Biblia':'kniha'} ${pct(inB(b)?sumPart():part(b))}`;
   $('#ava b').textContent=b.ab;$('#ava').style.setProperty('--p',part(b)+'%');$('#rail').hidden=$('#who').hidden=!!spec;
   $('#mark').classList.toggle('on',on);$('#mark').setAttribute('aria-pressed',on);ribbon()}
 
@@ -351,6 +353,7 @@ const Lili=(()=>{const C=window.LILI;if(!C||!window.caches||!window.Worker||!win
   let state='none',w=null,P=null,boot=null,seq=0,busy=null,jobs=[],run=0,speed=[0,0];const made=new Map(),player=new Audio();player.preload='auto';player.setAttribute('playsinline','');
   const store=()=>caches.open(box);
   async function have(){const c=await store();for(const n of names)if(!await c.match(url(n)))return false;return true}
+  async function partly(){const c=await store();for(const n of names)if(C.files[n]>5e6&&!await c.match(url(n)))return false;return true}
   async function download(tell){state='loading';try{const c=await store();let got=0;
       for(const n of names){if(await c.match(url(n))){got+=C.files[n];tell(got/total);continue}
         const q=await fetch(url(n));if(!q.ok)throw Error('sieť '+q.status);const rd=q.body.getReader(),parts=[];let mine=0;
@@ -372,7 +375,7 @@ const Lili=(()=>{const C=window.LILI;if(!C||!window.caches||!window.Worker||!win
   function make(text,slow,first){const key=slow+text;let m=made.get(key);if(!m){let j;m=new Promise((ok,no)=>{j={text,slow,ok,no}});m.catch(()=>made.delete(key));made.set(key,m);first?jobs.unshift(j):jobs.push(j);pump();
       while(made.size>24){const[k,o]=made.entries().next().value;if(k===key)break;made.delete(k);o.then(u=>URL.revokeObjectURL(u),()=>{})}}return m}
   const quietWav='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQIAAAAAAA==';
-  return{total,speed,get state(){return state},have,download,
+  return{total,speed,get state(){return state},have,partly,download,
     unlock(){player.src=quietWav;player.play().catch(()=>{})}, // must happen right in the tap
     stop(){run++;for(const j of jobs.splice(0))j.no(Error('zrušené'));player.pause()},
     async play(at){const me=++run,slow=S.pace<13?1.28:S.pace>17?.9:1.08;for(const j of jobs.splice(0))j.no(Error('zrušené'));
@@ -382,7 +385,7 @@ const Lili=(()=>{const C=window.LILI;if(!C||!window.caches||!window.Worker||!win
         await new Promise((ok,no)=>{player.onended=ok;player.onerror=()=>no(Error('prehrávač'));player.onpause=()=>{if(me!==run)ok()};player.play().catch(no)});if(me!==run)return false;
         await new Promise(r=>setTimeout(r,140));if(me!==run)return false}
       return true}}})();
-let liliHere=false;Lili?.have().then(x=>{liliHere=x},()=>{});
+let liliHere=false;Lili?.have().then(async x=>{liliHere=x;if(!x&&await Lili.partly()){await Lili.download(()=>{});liliHere=true}}).catch(()=>{});
 function sayLili(){const at=pos,me=utter={};Lili.play(at).then(done=>{if(!done||utter!==me||!speaking)return;utter=null;if(at===pos&&!finger)step(1)}).catch(e=>{if(utter!==me||!speaking)return;utter=null;toast('Hlas zlyhal ('+String(e.message||e).slice(0,40)+'), karty len posúvam');glide()})}
 async function getLili(b){if(Lili.state==='loading')return;const t=b.querySelector('span');try{await Lili.download(p=>{if(t.isConnected)t.textContent=`Sťahujem ${Math.round(p*100)} %`});liliHere=true;S.auto='voice';save();if(tab==='set')open('set');toast('Hlas Lili je pripravený')}catch(e){toast('Stiahnutie zlyhalo, skús to znova');if(tab==='set')open('set')}}
 
@@ -580,6 +583,7 @@ function discover(){const[d,z]=dayVerse(),v=VERSES[z],text=VERSES.slice(d,z+1).m
   return`<button class="tile day" data-visit="${d}" ${pics(d)}><small>Verš na dnes</small><p>${esc(text)}</p><b>${esc(at_(d))}${z>d?'–'+esc(v.n):''}</b></button>
   <div class="list" style="margin-top:12px"><button data-any><svg viewBox="0 0 24 24" class="dice"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.700 0 2.700-1.100 3.400-2.500M13.500 9.500C14.200 8 15 7 16.500 7H20M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></svg><span>Prekvap ma</span><em>Niečo, čo si ešte nečítal</em></button></div>
   <h4>Čo práve prežívaš</h4>${topicsRow('f')}${groupRow('sz')}${groupRow('jz')}${groupRow('pd')}<h4>O čom chceš čítať</h4>${topicsRow('t')}${groupRow('zz')}${groupRow('ps')}${groupRow('kp')}${groupRow('ck')}
+  <h4>Mimo Biblie</h4>${BOOKS.map((b,i)=>inB(b)?'':`<button class="story" data-b="${i}"><span class="tile" data-pk="hviezdy" data-ps="300"></span><span><b>Kniha Enocha</b><small>Starý židovský apokryf, ${b.ch.length} kapitol${b.read?`, ${pct(part(b))}`:''}</small></span>${CHEV}</button>`).join('')}
   <h4>Plány čítania</h4><div class="rowx">${Object.entries(PLANS).map(([id,P])=>{const st=S.plans[id];return`<button class="pcard ${S.plan===id?'on':''}" data-plans><b>${P.name}</b><span>${S.plan===id?`Čítaš, deň ${Math.min(P.days,(st?.day||0)+1)}`:st?.day?`Prečítané dni: ${st.day}`:`Asi ${mins(schedule(id).flat().reduce((s,c)=>s+c.len,0)/P.days)} denne`}</span></button>`}).join('')}</div>`}
 function surprise(){const all=window.STORIES.map((_,i)=>i).filter(i=>window.STORIES[i][2]!=='ps'),L=all.filter(i=>!storyDone(storyOf(i))),P=L.length?L:all;dgroup='';goSet(storyOf(P[Math.floor(Math.random()*P.length)]))}
 // pictures of the tiles, only for those near the screen
@@ -587,7 +591,7 @@ function drawTiles(){if(S.bg==='off'||!window.IntersectionObserver)return;const 
       if(t.dataset.pk){c.width=w*z;c.height=h*z;const x=c.getContext('2d');if(!x)return;x.scale(z,z);try{ART.scene(Math.max(0,ART.names.indexOf(norm(t.dataset.pk))),(+t.dataset.ps||0)*97+7,w,h)(x,2)}catch(e){}}else paint(c,+t.dataset.pb,+t.dataset.pc,w,h,z)(2)})}},{root:page,rootMargin:'120px'});
   page.querySelectorAll('.tile').forEach(t=>o.observe(t))}
 const grid=()=>{const t=S.shelf2,g=S.last[t],tabs=seg('part',[[2,'Objav'],[0,'Starý zákon'],[1,'Nový zákon']],t);setTimeout(drawTiles,0);if(t===2)return`<div style="margin-top:14px">${tabs}</div>${discover()}`;
-  return`<div style="margin-top:14px">${tabs}</div><div style="margin-top:14px">${bmRow()}</div>${g>=0?`<div class="list"><button data-own="${g}"><span>Pokračovať</span><em>${esc(BOOKS[VERSES[g].b].name)} ${VERSES[g].c+1}</em>${CHEV}</button></div>`:''}<div class="books">`+BOOKS.map((b,i)=>b.t!==t?'':`<button data-b="${i}"><span class="ring" style="--p:${part(b)}%"><b>${b.ab}</b></span>${b.name}</button>`).join('')+'</div>'};
+  return`<div style="margin-top:14px">${tabs}</div><div style="margin-top:14px">${bmRow()}</div>${g>=0?`<div class="list"><button data-own="${g}"><span>Pokračovať</span><em>${esc(BOOKS[VERSES[g].b].name)} ${VERSES[g].c+1}</em>${CHEV}</button></div>`:''}<div class="books">`+BOOKS.map((b,i)=>b.t!==t?'':`<button data-b="${i}"><span class="ring" style="--p:${part(b)}%"><b>${b.ab}</b></span>${b.name}</button>`).join('')+'</div>'+(t?'':'<h4>Mimo Biblie</h4><div class="books">'+BOOKS.map((b,i)=>b.t!==2?'':`<button data-b="${i}"><span class="ring" style="--p:${part(b)}%"><b>${b.ab}</b></span>${b.name}</button>`).join('')+'</div>')};
 function today_(){const P=PLANS[S.plan],st=P&&(S.plans[S.plan]||{day:0,on:''});if(!P)return`<div class="list" style="margin-top:22px">${row('plans','Plán čítania','Voľné čítanie')}</div>`;
   const end=st.day>=P.days,done=st.on===iso();
   return`<div class="plan on"><div class="br"><h3>${P.name}</h3><span>${end?'Hotovo':`Deň ${st.day+1} z ${P.days}`}</span></div><div class="bar g"><i style="width:${100*st.day/P.days}%"></i></div><p>${end?'Plán máš dočítaný.':`${done?'Dnes hotovo. Zajtra':'Dnes'}: ${esc(listOf(schedule(S.plan)[st.day]))}`}</p><div class="two"><button class="btn main" data-today>${end||done?'Otvoriť':'Čítať'}</button><button class="btn" data-plans>Zmeniť plán</button></div></div>`}
@@ -596,7 +600,7 @@ function me(){const p=sumPart(),d=S.days[iso()]||{c:0,s:0,n:0},rc=p/100*TOTAL,cs
   return top_('Môj pokrok','set',GEAR,'Nastavenia')+`<div class="huge">${pct(p)}</div><p class="lead">${p>=100?'Prečítal si celú Bibliu.':`Pri ${S.goal} minútach denne dočítaš v ${end.toLocaleDateString('sk-SK',{month:'long',year:'numeric'}).replace(/^(\S+)/,m=>({január:'januári',február:'februári',marec:'marci',apríl:'apríli',máj:'máji',jún:'júni',júl:'júli',august:'auguste',september:'septembri',október:'októbri',november:'novembri',december:'decembri'}[m]||m))}. Zostáva asi ${Math.round(left/3600)} h.`}</p>
   ${today_()}
   <div class="br"><span>Dnes</span><span>${dur(d.s)} z ${S.goal} min</span></div><div class="bar g"><i style="width:${Math.min(100,100*d.s/g)}%"></i></div>
-  <div class="three"><div><b>${nf(n)}</b><span>${word(n,'deň','dni','dní')} v rade</span></div><div><b>${nf(nRead)}</b><span>z ${nf(NV)} veršov</span></div><div><b>${nf(S.scrolls)}</b><span>${word(S.scrolls,'scroll','scrolly','scrollov')}</span></div></div>
+  <div class="three"><div><b>${nf(n)}</b><span>${word(n,'deň','dni','dní')} v rade</span></div><div><b>${nf(nBib)}</b><span>z ${nf(NVB)} veršov</span></div><div><b>${nf(S.scrolls)}</b><span>${word(S.scrolls,'scroll','scrolly','scrollov')}</span></div></div>
   <h4>Posledných 7 dní</h4><div class="week">${wk.map(x=>`<div class="${x.s>=g?'ok':''} ${x.now?'now':''}">${x.s>=30?Math.max(1,Math.round(x.s/60)):''}<i style="height:${66*x.s/max}px"></i>${x.l}</div>`).join('')}</div>
   <h4>Celá Biblia</h4>${[0,1].map(t=>`<div class="br"><span>${t?'Nový':'Starý'} zákon</span><span>${pct(sumPart(t))}</span></div><div class="bar"><i style="width:${sumPart(t)}%"></i></div>`).join('')}
   <div class="br"><span>Čas čítania spolu</span><span>${dur(S.sec)}</span></div>`}
@@ -627,7 +631,7 @@ const index=n=>{while(IDX.length<Math.min(n,NV))IDX.push(norm(VERSES[IDX.length]
 setTimeout(function warm(){index(IDX.length+1200);if(IDX.length<NV)setTimeout(warm,60)},2500);
 
 function find(q){const n=norm(q),m=n.match(/^(\d?)\.?\s*([a-z][a-z ]*?)\.?\s*(\d+)?(?:\s*[,.:\s]\s*(\d+))?$/);let h='',hits=0;
-  if(m){const key=m[1]+m[2].replace(/ /g,''),b=BOOKS.find(b=>norm(b.ab)===key)||(key.length>2&&BOOKS.find(b=>norm(b.name).replace(/[. ]/g,'').startsWith(key)));
+  if(m){const key=(m[1]+m[2].replace(/ /g,'')).replace(/^(kniha)?h?enoch(a|ova)?$/,'enoch'),b=BOOKS.find(b=>norm(b.ab)===key)||(key.length>2&&BOOKS.find(b=>norm(b.name).replace(/[. ]/g,'').startsWith(key)));
     if(b){const c=b.ch[(+m[3]||1)-1];if(c){let g=c.v0;if(m[4])while(g<c.v1-1&&parseInt(VERSES[g+1].n)<=+m[4])g++;h+=`<button class="hit" data-g="${g}"><b>${esc(b.name)} ${VERSES[g].c+1},${esc(VERSES[g].n)}</b><span>${esc(VERSES[g].t)}</span></button>`}else return`<p class="empty" style="margin-top:24px">${esc(b.name)} má len ${b.ch.length} ${word(b.ch.length,'kapitolu','kapitoly','kapitol')}.</p>`}}
   if(n.length>2){const T=window.TOPICS.map((t,i)=>[t[0],'topic',i,'Téma']).concat(window.STORIES.map((t,i)=>[t[0],'story',i,window.GROUPS.find(g=>g[0]===t[2])[2]])).filter(x=>norm(x[0]).split(' ').some(w=>w.startsWith(n))||norm(x[0]).startsWith(n));if(T.length)h+=`<div class="list" style="margin-top:14px">${T.map(x=>`<button data-${x[1]}="${x[2]}"><span>${x[0]}</span><em>${x[3]}</em>${CHEV}</button>`).join('')}</div>`}
   index(NV);let list='';const ws=n.split(/\s+/),exact=IDX.some(t=>t.includes(n)),key=exact?n:ws.reduce((a,b)=>b.length>a.length?b:a);

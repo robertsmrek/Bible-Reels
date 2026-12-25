@@ -73,7 +73,8 @@ window.INTRO=[
 ['Podpísaný ako „starší“, tradične Ján.','Asi roky 95 – 110','Krátky list o pravde a láske, zmestí sa na pár kariet.'],
 ['Podpísaný ako „starší“, tradične Ján.','Asi roky 95 – 110','Súkromný list Gájovi o pohostinnosti a o človeku, ktorý chce byť prvý.'],
 ['Júda, ktorý sa predstavuje ako Jakubov brat.','Asi roky 60 – 100','Naliehavé varovanie pred ľuďmi, ktorí prekrúcajú vieru.'],
-['Autor sa volá Ján. Tradícia ho stotožňuje s apoštolom.','Asi roky 90 – 100','Videnia plné symbolov pre prenasledovaných kresťanov. Nie je to rozpis budúcnosti, ale posolstvo, že zlo nemá posledné slovo.']
+['Autor sa volá Ján. Tradícia ho stotožňuje s apoštolom.','Asi roky 90 – 100','Videnia plné symbolov pre prenasledovaných kresťanov. Nie je to rozpis budúcnosti, ale posolstvo, že zlo nemá posledné slovo.'],
+['Neznámi židovskí autori, napísali ju v mene Enocha, Noemovho pradeda.','Asi 3. stor. pred Kr. až 1. stor. po Kr.','Táto kniha nepatrí do katolíckej Biblie. Je to starý židovský apokryf o padlých anjeloch, potope a súde, ktorý cituje Júdov list. Za súčasť Písma ju má len etiópska a eritrejská cirkev. Text je slovenský preklad anglického vydania R. H. Charlesa.']
 ];
 /* Discover page. Topics: [name, picture, verses, f = feeling / t = theme]; story groups: [key, title, one of them]; stories: [name, parts, group, picture]. Numbers follow this translation. */
 window.TOPICS=[
