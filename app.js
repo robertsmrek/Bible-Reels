@@ -68,7 +68,7 @@ function merge(o){
   for(const[id,p]of Object.entries(o.plans||{})){const y=S.plans[id];if(PLANS[id]&&(!y||p.day>y.day||(p.day===y.day&&(+o.ts||0)>S.ts)))S.plans[id]={day:+p.day||0,on:String(p.on||''),at:+p.at||0}}
   for(const[g,x]of Object.entries(o.notes||{}))if(+g>=0&&+g<NV&&(+x.t||0)>(S.notes[g]?.t||0))S.notes[g]={c:+x.c||0,n:String(x.n||'').slice(0,2000),t:+x.t}; // empty note = removed
   if(o.doneOn>S.doneOn)S.doneOn=String(o.doneOn);
-  if((+o.ts||0)>S.ts){if('plan'in o)S.plan=PLANS[o.plan]?o.plan:'';const ok={fs:x=>x>=16&&x<=30,goal:x=>x>=1&&x<=240,theme:x=>['dark','light','auto'].includes(x),bg:x=>['all','open','off'].includes(x),auto:x=>['scroll','voice'].includes(x),pace:x=>x>=5&&x<=40,hint:x=>x===1};for(const k in ok)if(ok[k](o[k]))S[k]=o[k];
+  if((+o.ts||0)>S.ts){if('plan'in o)S.plan=PLANS[o.plan]?o.plan:'';const ok={fs:x=>x>=16&&x<=30,goal:x=>x>=1&&x<=240,theme:x=>['dark','light','auto'].includes(x),bg:x=>['all','open','off'].includes(x),auto:x=>['scroll','voice'].includes(x),pace:x=>x>=5&&x<=40,hint:x=>x===1,share:x=>!!x&&typeof x==='object'};for(const k in ok)if(ok[k](o[k]))S[k]=o[k];
     const v=f(+o.v);if(v>=0&&v<NV)S.v=v;if(Array.isArray(o.last))S.last=o.last.map(g=>g>=0&&g<NV?f(g):-1);S.ts=Math.min(+o.ts,Date.now()+864e5);return true}}
 try{merge(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 let ref=null,timer=0,dirty=false,busy=false,cloud='len v tomto zariadení',pulled=0;
@@ -301,20 +301,80 @@ $('#listen').onclick=()=>{if(speaking)return hush();
   try{navigator.wakeLock?.request('screen').then(l=>{speaking?lock=l:l.release()},()=>{})}catch(e){}
   play()};
 
-// share sheet with a picture of the verse
-function picture(k){const W=1080,HH=1350,c=document.createElement('canvas');c.width=W;c.height=HH;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,W,HH);
-  if(S.bg!=='off'){const a=document.createElement('canvas');paint(a,k.b,k.c,432,540,2.5)(2);x.globalAlpha=.55;x.drawImage(a,0,0);x.globalAlpha=1;x.shadowColor='#000';x.shadowBlur=26}
-  const F='-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif',src=nb(k.i.map(i=>i.t).join('\n'));let f=68,L;
-  for(;;f-=3){x.font=`600 ${f}px ${F}`;L=[];for(const p of src.split('\n')){let l='';for(const w of p.split(' ')){const n=l?l+' '+w:w;if(x.measureText(n).width>W-200&&l){L.push(l);l=w}else l=n}L.push(l)}if(L.length*f*1.4<HH-380||f<30)break}
-  x.fillStyle='#fff';let y=(HH-120-L.length*f*1.4)/2+f;for(const l of L){x.fillText(l,100,y);y+=f*1.4}
-  x.fillStyle='#d0d0d4';x.font=`500 38px ${F}`;x.fillText(refOf(k),100,HH-110);return c}
-$('#share').onclick=()=>{hush();const k=CARDS[cur],text=k.i.map(x=>x.t.replace(/\n/g,' ')).join(' ')+`\n${refOf(k)}`,c=picture(k),el=$('#sheet');
-  el.innerHTML='<div role="dialog" aria-label="Zdieľať"><img alt="Verš ako obrázok"><p class="empty">Obrázok uložíš podržaním prsta.</p><button class="go main" data-a="img">Poslať obrázok</button><button class="go" data-a="txt">Skopírovať text</button><button class="go" data-a="x">Zavrieť</button></div>';
-  el.querySelector('img').src=c.toDataURL('image/png');el.hidden=false;let file=null;c.toBlob(b=>{file=new File([b],'vers.png',{type:'image/png'});let ok=false;try{ok=!!navigator.canShare?.({files:[file]})}catch(e){}if(!ok)el.querySelector('[data-a=img]')?.remove()});
-  el.onclick=async e=>{const a=e.target===el?'x':e.target.dataset.a;if(!a)return;
-    if(a==='img')try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')return toast('Nedá sa poslať, podrž prst na obrázku')}
-    if(a==='txt')try{await navigator.clipboard.writeText(text);toast('Text je skopírovaný')}catch(e){toast('Kopírovanie tu nie je povolené')}
-    el.hidden=true;el.innerHTML='';kick()}};
+/* ---------- sharing: a small picture editor ---------- */
+const SHARE={bg:['art','#000000','#ffffff','#f3ead7','#14213d','#5c1a2b','#1f4d3a','none'],ratio:['post','story','square'],font:['sans','serif','round'],align:['left','center'],ink:['auto','#ffffff','#111111','#f5b942','#ff5a6e','#6fd08c','#7ab8ff'],ref:[true,false],nums:[false,true]};
+const FONTS={sans:'-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif',serif:'ui-serif,"New York",Georgia,"Times New Roman",serif',round:'ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif'};
+const INKS=['#f5b942','#ff5a6e','#ff9f45','#6fd08c','#7ab8ff','#d59bff','#ffffff','#111111'];
+const shareOf=o=>{const r={size:100,dim:55};for(const k in SHARE)r[k]=SHARE[k].includes(o?.[k])?o[k]:SHARE[k][0];if(o?.size>=60&&o.size<=150)r.size=+o.size;if(o?.dim>=15&&o.dim<=100)r.dim=+o.dim;return r};
+const lum=c=>{const n=parseInt(c.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
+function studio(){hush();const k=CARDS[cur],o=shareOf(S.share),el=$('#sheet'),paintd=new Map(),MAXT=1200,W=1080,HS={post:1350,story:1920,square:1080};
+  let kind=parseInt(BOOKS[k.b].art[k.c],16),seed=k.b*1009+k.c*31+7,ink=INKS[0],how='ink',panel='what',items=k.i.map(x=>({g:x.g,t:x.t,n:x.n||VERSES[x.g].n})),picking=false,boxes=[],file=null,job=0,artC=null,artKey='';
+  const refOfRange=(a,z)=>{const p=VERSES[a],q=VERSES[z];return p.c===q.c?`${p.c+1},${p.n}${z>a?'–'+q.n:''}`:`${p.c+1},${p.n} – ${q.c+1},${q.n}`};
+  const refText=()=>`${BOOKS[k.b].name} ${refOfRange(items[0].g,items.at(-1).g)}`;
+  const plain=()=>items.map(x=>x.t.replace(/\n/g,' ')).join(' ')+`\n${refText()}`;
+  // any run of verses can be shared, also across cards and chapters
+  const size_=(a,z)=>{let n=0;for(let g=a;g<=z;g++)n+=VERSES[g].len;return n};
+  const range=(a,z)=>{if(size_(a,z)>MAXT){toast('Viac textu sa na obrázok nezmestí');return false}items=[];for(let g=a;g<=z;g++)items.push({g,t:VERSES[g].t,n:VERSES[g].n});return true};
+  function pick(){picking=true;const a=items[0].g,z=items.at(-1).g,bk=BOOKS[k.b],c0=VERSES[a].c,c1=Math.min(bk.ch.length-1,Math.max(VERSES[z].c,k.c)+1),box=el.querySelector('.pickv');let h='';
+    for(let c=c0;c<=c1;c++){h+=`<h4>${esc(bk.name)} ${c+1}</h4>`;for(let g=bk.ch[c].v0;g<bk.ch[c].v1;g++)h+=`<button data-pick="${g}"><sup>${esc(VERSES[g].n)}</sup>${esc(VERSES[g].t.replace(/\n/g,' '))}</button>`}
+    box.innerHTML=h;el.querySelector('.studio-in').classList.add('picking');shade_();box.querySelector('.on')?.scrollIntoView({block:'center'})}
+  function shade_(){const a=items[0].g,z=items.at(-1).g;el.querySelectorAll('[data-pick]').forEach(b=>{const g=+b.dataset.pick,on=g>=a&&g<=z;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});const n=z-a+1;el.querySelector('[data-act=picked]').textContent=`Hotovo, ${n} ${word(n,'verš','verše','veršov')}`}
+  // tapping outside the selection stretches it, tapping its edge shortens it, tapping inside starts again from there
+  function tapVerse(g){const a=items[0].g,z=items.at(-1).g;if(g<a)range(g,z);else if(g>z)range(a,g);else if(a===z)return;else if(g===a)range(a+1,z);else if(g===z)range(a,z-1);else range(g,g);shade_()}
+  // a text line is a list of words; a one-letter word sticks to the next one
+  function lay(x,f,room){const font=w=>`${w} ${f}px ${FONTS[o.font]}`,out=[],gap=()=>x.measureText(' ').width;x.font=font(600);const sp=gap();
+    items.forEach(v=>{const vi=v.g;let n=0;v.t.split('\n').forEach((row,ri)=>{let line=[],w=0,glue=[];const push=()=>{if(!glue.length)return;const gw=glue.reduce((a,t)=>a+t.w,0)+sp*(glue.length-1);if(line.length&&w+sp+gw>room){out.push({t:line,w});line=[];w=0}for(const t of glue){t.x=line.length?w+(t.num?sp*.6:sp):0;if(line.length&&line.at(-1).num)t.x=w+sp*.45;line.push(t);w=t.x+t.w}glue=[]};
+        if(!ri&&o.nums&&v.n){x.font=font(600).replace(f+'px',f*.55+'px');glue.push({s:v.n,num:1,w:x.measureText(v.n).width});x.font=font(600)}
+        for(const s of row.split(' ')){if(!s)continue;glue.push({s,key:vi+':'+n++,w:x.measureText(s).width});if(!/^[„(]?[aikosuvz]$/i.test(s))push()}push();if(line.length)out.push({t:line,w})});if(out.length)out.at(-1).end=1});return{lines:out,sp}}
+  function draw(){const c=el.querySelector('canvas');if(!c)return;const H2=HS[o.ratio],x=c.getContext('2d');if(c.width!==W||c.height!==H2){c.width=W;c.height=H2}x.clearRect(0,0,W,H2);
+    if(o.bg==='art'){x.fillStyle='#000';x.fillRect(0,0,W,H2);const key=[kind,seed,H2].join();if(artKey!==key){artKey=key;artC=artC||document.createElement('canvas');artC.width=W;artC.height=H2;const l=ART.light;ART.light=false;try{const a=artC.getContext('2d');a.scale(2.5,2.5);ART.scene(kind,seed,W/2.5,H2/2.5)(a,2)}catch(e){}ART.light=l}x.globalAlpha=o.dim/100;x.drawImage(artC,0,0);x.globalAlpha=1}
+    else if(o.bg!=='none'){x.fillStyle=o.bg;x.fillRect(0,0,W,H2)}
+    const base=o.ink!=='auto'?o.ink:o.bg[0]==='#'&&lum(o.bg)>.6?'#111111':'#ffffff',pad=100,top=o.ratio==='story'?250:100,bot=(o.ratio==='story'?250:100)+(o.ref?90:0),room=H2-top-bot;let f=Math.round((o.ratio==='story'?82:70)*o.size/100),L;const lh=1.4,tall_=l=>l.reduce((a,q)=>a+f*lh+(q.end?f*.4:0),0)-f*.4;
+    for(;;f-=2){L=lay(x,f,W-2*pad);if(f<=22||(tall_(L.lines)<=room&&L.lines.every(q=>q.w<=W-2*pad)))break}
+    boxes=[];let y=top+(room-tall_(L.lines))/2+f*1.02;const shade=o.bg==='art'?()=>{x.shadowColor='rgba(0,0,0,.85)';x.shadowBlur=24}:()=>{};x.textBaseline='alphabetic';
+    for(const q of L.lines){x.shadowBlur=0;x.shadowColor='transparent';const x0=o.align==='center'?(W-q.w)/2:pad;
+      q.t.forEach((t,i)=>{if(t.num)return;const m=paintd.get(t.key);boxes.push({key:t.key,x:x0+t.x-L.sp/2,y:y-f*1.02,w:t.w+L.sp,h:f*lh});if(m?.how==='mark'){const nx=q.t[i+1],on=nx&&!nx.num&&paintd.get(nx.key),run=on&&on.how==='mark'&&on.c===m.c;x.fillStyle=m.c;x.fillRect(x0+t.x-f*.1,y-f*.86,(run?nx.x-t.x:t.w+f*.2)+.5,f*1.14)}});
+      for(const t of q.t){const m=paintd.get(t.key);x.shadowBlur=0;x.shadowColor='transparent';if(m?.how!=='mark')shade();if(t.num){x.font=`600 ${f*.55}px ${FONTS[o.font]}`;x.fillStyle=base;x.globalAlpha=.6;x.fillText(t.s,x0+t.x,y-f*.32);x.globalAlpha=1;continue}
+        x.font=`600 ${f}px ${FONTS[o.font]}`;if(m?.how==='mark'){x.fillStyle=lum(m.c)>.5?'#111111':'#ffffff';x.fillText(t.s,x0+t.x,y);continue}
+        const z=m&&t.s.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u);let px=x0+t.x;for(const[s,col]of z?[[z[1],base],[z[2],m.c],[z[3],base]]:[[t.s,base]]){if(!s)continue;x.fillStyle=col;x.fillText(s,px,y);px+=x.measureText(s).width}}
+      y+=f*lh+(q.end?f*.4:0)}
+    if(o.ref){shade();x.font=`500 40px ${FONTS[o.font]}`;x.fillStyle=base;x.globalAlpha=.78;const s=refText();x.fillText(s,o.align==='center'?(W-x.measureText(s).width)/2:pad,H2-(o.ratio==='story'?250:100));x.globalAlpha=1}x.shadowBlur=0;x.shadowColor='transparent';
+    file=null;clearTimeout(job);job=setTimeout(()=>c.toBlob(b=>{if(b)file=new File([b],'vers.png',{type:'image/png'})},'image/png'),160)}
+  const chip=(key,v,label,on,extra='')=>`<button data-set="${key}" data-v="${v}" class="${on?'on':''}" aria-pressed="${on}" ${extra}>${label}</button>`,row=(l,h)=>`<div class="ln"><span>${l}</span><div class="opts">${h}</div></div>`;
+  const sw=(key,v,on,label)=>`<button data-set="${key}" data-v="${v}" class="sw ${on?'on':''} ${v==='none'?'clear':v==='art'?'pic':v==='auto'?'auto':''}" style="${v[0]==='#'?`background:${v}`:''}" aria-label="${label}" aria-pressed="${on}">${v==='auto'?'A':''}</button>`;
+  const NAMES={art:'Obraz kapitoly',none:'Bez pozadia','#000000':'Čierna','#ffffff':'Biela','#f3ead7':'Krémová','#14213d':'Modrá','#5c1a2b':'Bordová','#1f4d3a':'Zelená',auto:'Automaticky'};
+  function controls(){let h='';
+    if(panel==='bg')h=row('Pozadie',SHARE.bg.map(v=>sw('bg',v,o.bg===v,NAMES[v])).join(''))+(o.bg==='art'?`<div class="ln"><span>Jas obrazu</span><input type="range" data-r="dim" min="15" max="100" value="${o.dim}" aria-label="Jas obrazu"></div><div class="ln"><span>Obraz</span><div class="opts"><button data-act="other">Iný obraz</button><button data-act="own">Pôvodný</button></div></div>`:`<p class="empty">${o.bg==='none'?'Obrázok bude priehľadný. Hodí sa do Stories alebo na vlastnú fotku.':'Text sa farbou prispôsobí pozadiu.'}</p>`);
+    if(panel==='text')h=row('Formát',[['post','Príspevok'],['story','Stories'],['square','Štvorec']].map(([v,l])=>chip('ratio',v,l,o.ratio===v)).join(''))+row('Písmo',[['sans','Moderné'],['serif','Knižné'],['round','Oblé']].map(([v,l])=>chip('font',v,l,o.font===v,`style="font-family:${FONTS[v].replace(/"/g,"'")}"`)).join(''))+row('Zarovnať',[['left','Vľavo'],['center','Na stred']].map(([v,l])=>chip('align',v,l,o.align===v)).join(''))+`<div class="ln"><span>Veľkosť</span><input type="range" data-r="size" min="60" max="150" value="${o.size}" aria-label="Veľkosť textu"></div>`;
+    if(panel==='color')h='<p class="empty">Ťukni na slová v náhľade alebo cez ne prejdi prstom.</p>'+row('Farba slov',INKS.map(v=>sw('pen',v,ink===v,'Farba slov')).join(''))+row('Štýl',chip('how','ink','Písmo',how==='ink')+chip('how','mark','Zvýrazniť',how==='mark')+(paintd.size?'<button data-act="wipe">Zmazať</button>':''))+row('Celý text',SHARE.ink.map(v=>sw('ink',v,o.ink===v,NAMES[v]||'Farba textu')).join(''));
+    if(panel==='what')h=row('Verše',`<button data-act="pick" class="on">Vybrať verše</button>${items.at(-1).g+1<BOOKS[k.b].v1?'<button data-act="more">+ ďalší verš</button>':''}`)+row('Miesto',chip('ref','true','Zobraziť',o.ref)+chip('ref','false','Skryť',!o.ref))+row('Čísla veršov',chip('nums','true','Zobraziť',o.nums)+chip('nums','false','Skryť',!o.nums));
+    const p=el.querySelector('.ctl'),t=p.scrollTop;p.innerHTML=h;p.scrollTop=t;el.querySelectorAll('.tabs button').forEach(b=>{const on=b.dataset.tab===panel;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+  el.className='studio';el.innerHTML=`<div role="dialog" aria-label="Zdieľať" class="studio-in"><div class="bar2"><button class="icon" data-a="x" aria-label="Zavrieť">${BACK}</button><button class="btn" data-act="copy">Kopírovať text</button><button class="btn main" data-act="send">Zdieľať</button></div>
+    <div class="view"><canvas aria-label="Náhľad obrázka" role="img"></canvas></div><div class="seg tabs">${[['what','Verše'],['bg','Pozadie'],['text','Text'],['color','Farby']].map(([v,l])=>`<button data-tab="${v}">${l}</button>`).join('')}</div><div class="ctl"></div><div class="pickv"></div><button class="go main" data-act="picked">Hotovo</button></div>`;
+  el.hidden=false;const cv=el.querySelector('canvas'),keep=()=>{S.share={...o};save()};
+  const close=()=>{clearTimeout(job);if(artC)artC.width=0;cv.width=0;el.hidden=true;el.innerHTML='';el.className='';el.oninput=null;kick()};
+  // paint words with a tap or by sliding over them
+  let brush=0;const hit=e=>{const q=cv.getBoundingClientRect(),X=(e.clientX-q.left)*W/q.width,Y=(e.clientY-q.top)*cv.height/q.height;return boxes.find(b=>X>=b.x&&X<b.x+b.w&&Y>=b.y&&Y<b.y+b.h)};
+  const dab=e=>{const b=hit(e);if(!b)return;const m=paintd.get(b.key),same=m&&m.c===ink&&m.how===how;if(!brush)brush=same?-1:1;if(brush>0&&!same)paintd.set(b.key,{c:ink,how});else if(brush<0&&m)paintd.delete(b.key);else return;draw()};
+  cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture?.(e.pointerId);brush=0;if(panel!=='color'){panel='color';controls()}dab(e);cv.onpointermove=dab};cv.onpointerup=cv.onpointercancel=()=>{cv.onpointermove=null;if(panel==='color')controls()};
+  el.oninput=e=>{const n=e.target.dataset.r;if(n){o[n]=+e.target.value;draw();keep()}};
+  el.onclick=async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+    if('pick'in d)return tapVerse(+d.pick);if(d.a==='x'&&!picking)return close();
+    if(d.act==='pick')return pick();if(d.act==='picked'||d.a==='x'){picking=false;el.querySelector('.studio-in').classList.remove('picking');el.querySelector('.pickv').innerHTML='';draw();return controls()}
+    if(d.act==='more'){const z=items.at(-1).g;if(range(items[0].g,z+1)){draw();controls()}return}
+    if(d.tab){panel=d.tab;return controls()}
+    if(d.set){const v=d.v;if(d.set==='pen')ink=v;else if(d.set==='how')how=v;else{o[d.set]=v==='true'?true:v==='false'?false:v;keep()}draw();return controls()}
+    if(d.act==='other'){const was=kind;while(kind===was)kind=Math.random()*ART.names.length|0;seed=Math.random()*1e9|0;return draw()}
+    if(d.act==='own'){kind=parseInt(BOOKS[k.b].art[k.c],16);seed=k.b*1009+k.c*31+7;return draw()}
+    if(d.act==='wipe'){paintd.clear();draw();return controls()}
+    if(d.act==='copy'){try{await navigator.clipboard.writeText(plain());toast('Text je skopírovaný')}catch(x){toast('Kopírovanie tu nie je povolené')}return}
+    if(d.act==='send'){const f=file||await new Promise(r=>cv.toBlob(b=>r(new File([b],'vers.png',{type:'image/png'})),'image/png'));let can=false;try{can=!!navigator.canShare?.({files:[f]})}catch(x){}
+      if(can)try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}
+      // no system sharing here: show the finished picture so it can be saved by holding a finger
+      const img=new Image();img.alt='Hotový obrázok';img.src=cv.toDataURL('image/png');el.querySelector('.view').replaceChildren(img);el.querySelector('.tabs').hidden=true;t.hidden=true;el.querySelector('.ctl').innerHTML='<p class="empty">Podrž prst na obrázku a ulož ho.</p><button class="go" data-act="edit">Späť k úpravám</button>';return}
+    if(d.act==='edit'){el.querySelector('.view').replaceChildren(cv);el.querySelector('.tabs').hidden=false;el.querySelector('[data-act=send]').hidden=false;controls();draw()}};
+  controls();draw()}
+$('#share').onclick=()=>studio();
 
 // highlights and notes: pencil button, or hold a finger on a verse
 const COLORS=['Bez farby','Žltá','Zelená','Modrá','Ružová'];
