@@ -174,7 +174,7 @@ function settle(){if(finger)return;const moved=settled!==pos;settled=pos;
   if(doneDue)putDone();render();if(speaking&&(moved||(!autoT&&!utter)))play();backdrop();kick()}
 pad.addEventListener('touchstart',e=>{if(e.touches.length>1){release();return}const t=e.touches[0],p=shown(),x=e.target.closest?.('.txt');clearTimeout(rest);finger=true;if(autoT){clearTimeout(autoT);autoT=0;ringOf(0)}shiftTo(p,0);
   drag={p,y:t.clientY,x:t.clientX,mode:'',log:[[e.timeStamp,t.clientY]],in:x&&x.scrollHeight>x.clientHeight+1?x:null,top:x?x.scrollTop:0};
-  const v=e.target.closest?.('p[data-g]');clearTimeout(hold);if(v)hold=setTimeout(()=>{if(drag&&!drag.mode){drag.mode='none';buzz(12);noteSheet(+v.dataset.g)}},480)},{passive:true});
+  const v=e.target.closest?.('p[data-g]');clearTimeout(hold);if(v)hold=setTimeout(()=>{if(drag&&!drag.mode){drag.mode='none';buzz(12);noteSheet(+v.dataset.g,true)}},480)},{passive:true});
 pad.addEventListener('touchmove',e=>{e.preventDefault();if(!drag)return;const t=e.touches[0],dy=drag.y-t.clientY,dx=drag.x-t.clientX;
   if(!drag.mode){if(Math.hypot(dx,dy)<8)return;clearTimeout(hold);const n=drag.in;drag.mode=Math.abs(dx)>Math.abs(dy)*1.2?'none':n&&(dy>0?n.scrollTop+n.clientHeight<n.scrollHeight-1:n.scrollTop>1)?'inner':'turn'}
   if(drag.mode==='inner')drag.in.scrollTop=drag.top+dy;if(drag.mode!=='turn')return;
@@ -190,7 +190,12 @@ pad.addEventListener('touchend',release);pad.addEventListener('touchcancel',()=>
 // mouse wheel and trackpad: one card for one push, however long its inertia lasts
 let wheelAt=0,wheelLock=0,wheelLast=0;
 pad.addEventListener('wheel',e=>{e.preventDefault();const n=Date.now(),d=Math.abs(e.deltaY),fresh=n-wheelAt>140||d>wheelLast*1.6+8;wheelAt=n;wheelLast=d;if(d<4||n<wheelLock||!fresh)return;wheelLock=n+380;turn(pos+Math.sign(e.deltaY))},{passive:false});
-const resized=()=>{if(started&&feed.clientHeight&&feed.clientHeight!==H)pos<0?resume():redraw()};let started=false;
+// behaves like an app: no text selection, no copy menu, no dragging; fields for writing and the finished picture stay normal
+const field=t=>{t=t?.nodeType===3?t.parentElement:t;return!!t?.closest?.('input,textarea,.view img')};
+for(const n of['selectstart','contextmenu','dragstart'])document.addEventListener(n,e=>{if(!field(e.target))e.preventDefault()});
+document.addEventListener('selectionchange',()=>{const x=getSelection?.();if(x&&!x.isCollapsed&&!field(x.anchorNode)&&!typing())x.removeAllRanges()});
+const typing=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'')&&document.activeElement.id!=='tic';
+const resized=()=>{if(typing())return;if(started&&feed.clientHeight&&feed.clientHeight!==H)pos<0?resume():redraw()};let started=false;
 if(window.ResizeObserver)new ResizeObserver(resized).observe(feed);else addEventListener('resize',resized);
 const step=d=>turn(pos+d);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)return $('#sheet [data-a=x]').click();if(tab!=='home'||!$('#sheet').hidden)return;if(e.key==='ArrowDown'||e.key==='PageDown'||(e.key===' '&&e.target===document.body)){e.preventDefault();step(1)}if(e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();step(-1)}});
@@ -453,13 +458,15 @@ $('#share').onclick=()=>{buzz(8);spring($('#share svg'),.8,1.15);studio()};
 
 // highlights and notes: pencil button, or hold a finger on a verse
 const COLORS=['Bez farby','Žltá','Zelená','Modrá','Ružová'];
-function noteSheet(g){hush();const L=[...new Set(CARDS[cur].i.map(x=>x.g))],el=$('#sheet'),born=Date.now();if(!L.includes(g))g=L[0];
+function noteSheet(g,held){hush();const L=[...new Set(CARDS[cur].i.map(x=>x.g))],el=$('#sheet');let born=Date.now();if(!L.includes(g))g=L[0];
   const put=o=>{const y=S.notes[g]||{c:0,n:''};S.notes[g]={c:y.c||0,n:y.n||'',...o,t:Date.now()};save()};
   const draw=()=>{const y=S.notes[g]||{c:0,n:''},v=VERSES[g];el.innerHTML=`<div role="dialog" aria-label="Zvýrazniť a poznámka" class="note">${L.length>1?`<div class="chips">${L.map(x=>`<button data-v="${x}" class="${x===g?'on':''}" aria-pressed="${x===g}" aria-label="Verš ${esc(VERSES[x].n)}">${esc(VERSES[x].n)}</button>`).join('')}</div>`:''}
     <p class="quote">${esc(v.t.replace(/\n/g,' '))}</p><div class="dots">${COLORS.map((c,i)=>`<div class="tw"><button data-c="${i}" class="d${i} ${(y.c||0)===i?'on':''}" aria-label="${c}" aria-pressed="${(y.c||0)===i}"></button>${TIC()}</div>`).join('')}</div>
     <textarea aria-label="Poznámka" maxlength="2000" placeholder="Poznámka k veršu ${esc(BOOKS[v.b].name)} ${v.c+1},${esc(v.n)}">${esc(y.n||'')}</textarea><button class="go main" data-a="x">Hotovo</button></div>`;
     el.querySelector('textarea').oninput=e=>put({n:e.target.value})};
   draw();el.className='up';el.hidden=false;
+  // opened by holding: the finger is still down over the panel, so the panel stays deaf until it is lifted
+  if(held){el.classList.add('deaf');born=Infinity;const up=()=>{removeEventListener('touchend',up,true);removeEventListener('touchcancel',up,true);born=Date.now();setTimeout(()=>el.classList.remove('deaf'),120)};addEventListener('touchend',up,true);addEventListener('touchcancel',up,true)}
   el.onclick=e=>{if(Date.now()-born<450)return;const d=e.target.dataset;if(e.target===el||d.a==='x'){el.hidden=true;el.innerHTML='';el.className='';redraw()}else if(d.v){g=+d.v;draw()}else if(d.c){put({c:+d.c});draw();buzz(8);spring(el.querySelector('.dots .on'),.8,1.2)}}}
 $('#pen').onclick=()=>{buzz(8);spring($('#pen svg'),.8,1.15);noteSheet(CARDS[cur].i[0].g)};
 
@@ -476,13 +483,21 @@ let part2=-1,from='me';
 const top_=(t,act,ico,label)=>`<div class="top"><h1>${t}</h1>${act?`<button class="icon" data-${act} aria-label="${label}">${ico}</button>`:''}</div>`;
 function open(p,book){const top=tab===p&&(p==='set'||p==='plans')?page.scrollTop:0;if(p==='plans'&&tab!=='plans')from=tab;tab=p;paintJob++;if(p!=='home')hush();
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.p===(p==='set'||p==='plans'||p==='backup'?'me':p)));
-  page.hidden=p==='home';if(p==='home'){touched=since=Date.now();kick();return}
+  page.hidden=p==='home';if(p==='home'){touched=since=Date.now();setTimeout(resized,0);kick();return}
   let h='';
-  if(p==='toc'&&book===undefined)h=`<label class="search" style="margin:4px 0 0"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Slovo alebo miesto, napr. Jn 3,16" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Hľadať v Biblii"></label><div id="res">${grid()}</div>`;
+  if(p==='toc'&&book===undefined)h=`<form class="search" role="search" autocomplete="off" style="margin:4px 0 0"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="text" inputmode="text" enterkeyhint="search" placeholder="Slovo alebo miesto, napr. Jn 3,16" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Hľadať v Biblii"><button type="button" id="qx" aria-label="Vymazať" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form><div id="res">${grid()}</div>`;
   if(p==='toc'&&book!==undefined){const b=BOOKS[book],k=CARDS[cur];h=sub(esc(b.name),'back','Všetky knihy')+`<div class="bar g"><i style="width:${part(b)}%"></i></div><p class="lead" style="margin-bottom:22px">${pct(part(b))} prečítané</p><div class="ch">`+b.ch.map((c,i)=>{const p=chPart(c),all=p===1;return`<button class="${all?'done':p?'some':''} ${k.b===book&&k.c===i?'now':''}" data-c="${i}" data-g="${c.v0}" aria-label="${i+1}${all?', prečítaná':p?`, prečítané ${Math.floor(p*100)} %`:''}"><span>${i+1}</span>${S.bm&&S.bm.g>=c.v0&&S.bm.g<c.v1?'<u></u>':''}${p&&!all?`<i style="--p:${Math.max(8,Math.min(94,p*100))}%"></i>`:''}</button>`}).join('')+'</div>'}
   if(p==='saved')h=saved();if(p==='plans')h=plans();
   if(p==='me')h=me();if(p==='set')h=settings();if(p==='backup')h=backup();
-  page.innerHTML=h;page.scrollTop=top;if(book!==undefined)tiles(book);const q=$('#q');if(q){let t=0;const run=()=>{query=q.value.trim();$('#res').innerHTML=query.length<2?grid():find(query)};if(query){q.value=query;run()}q.oninput=()=>{clearTimeout(t);t=setTimeout(run,180)};q.onkeydown=e=>e.key==='Enter'&&q.blur()}}
+  page.innerHTML=h;page.scrollTop=top;if(book!==undefined)tiles(book);const q=$('#q');if(q)searchBox(q)}
+// plain text field in a form, the same kind as the password field, which types well on the iPhone; it is never redrawn while typing
+function searchBox(q){let t=0,shown=null;const x=$('#qx');
+  const run=()=>{clearTimeout(t);query=q.value.trim();if(query===shown)return;shown=query;$('#res').innerHTML=query.length<2?grid():find(query)};
+  const soon=()=>{x.hidden=!q.value;clearTimeout(t);t=setTimeout(run,180)};
+  if(query){q.value=query;x.hidden=false;run()}else shown='';
+  for(const n of['input','keyup','change','compositionend'])q.addEventListener(n,soon);
+  q.form.onsubmit=e=>{e.preventDefault();run();q.blur()};
+  x.onclick=e=>{e.stopPropagation();q.value='';x.hidden=true;run();q.focus()}}
 const chPart=c=>{let r=0,l=0;for(let g=c.v0;g<c.v1;g++){l+=VERSES[g].len;if(R[g])r+=VERSES[g].len}return r===l?1:r/l};
 let shelf='mk';
 function saved(){const N=Object.entries(S.notes).filter(([,x])=>shelf==='no'?x.n:x.c).sort((a,b)=>b[1].t-a[1].t),M=marks();
@@ -561,8 +576,8 @@ page.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.datas
   else if('im'in d)restore($('#bk').value);else if('fsave'in d)saveFile();else if('fload'in d)$('#bf').click()};
 document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{if(!x.classList.contains('on'))spring(x.querySelector('svg'),.8,1.14);open(x.dataset.p)});
 // an iPhone home-screen app reports a height without the status bar, which left an empty strip under the tab bar
-function tall(){const r=document.documentElement,on=navigator.standalone===true;r.classList.toggle('alone',on);if(!on||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;const up=innerHeight>=innerWidth,full=up?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width),gap=full-innerHeight;r.style.setProperty('--full',(gap>0&&gap<100?full:innerHeight)+'px')}
-tall();addEventListener('resize',tall);addEventListener('focusout',()=>setTimeout(()=>{if(!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)){scrollTo(0,0);tall()}},60));addEventListener('orientationchange',()=>setTimeout(tall,300));
+function tall(){const r=document.documentElement,on=navigator.standalone===true;r.classList.toggle('alone',on);if(!on||typing())return;const up=innerHeight>=innerWidth,full=up?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width),gap=full-innerHeight;r.style.setProperty('--full',(gap>0&&gap<100?full:innerHeight)+'px')}
+tall();addEventListener('resize',tall);addEventListener('focusout',()=>setTimeout(()=>{if(!typing()){scrollTo(0,0);tall();resized()}},60));addEventListener('orientationchange',()=>setTimeout(tall,300));
 const mq=matchMedia('(prefers-color-scheme:light)');mq.addEventListener?.('change',()=>look());
 function look(){const r=document.documentElement;r.style.setProperty('--fs',S.fs+'px');const l=S.theme==='light'||(S.theme==='auto'&&mq.matches);r.dataset.theme=l?'light':'dark';if(ART.light!==l){ART.light=l;redraw()}}
 document.documentElement.classList.remove('boot');started=true;look();open('home');resume();

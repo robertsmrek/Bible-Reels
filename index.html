@@ -14,6 +14,11 @@
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 button,input,textarea{font:inherit;color:inherit;background:none;border:0;border-radius:0}
 button{cursor:pointer;touch-action:manipulation}
+/* an app, not a web page: text cannot be selected by holding; containers of text fields are left out, because iOS then blocks typing in them */
+#home,#home *,nav,nav *,#toast,.page>:not(.search),.page>:not(.search) :not(textarea),#sheet>*,#sheet :not(textarea,input){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+input,textarea{-webkit-user-select:text!important;user-select:text!important;touch-action:auto}
+#sheet .view img{-webkit-touch-callout:default!important}
+#sheet.deaf,#sheet.deaf *{pointer-events:none}
 button:active{opacity:.55}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
@@ -107,7 +112,7 @@ h4{font-size:15px;font-weight:700;margin:28px 0 14px}
 .icon{width:44px;height:44px;display:grid;place-items:center;margin-right:-8px}.icon svg{width:26px;height:26px}
 .search{display:flex;align-items:center;gap:8px;background:var(--tile);border-radius:12px;padding:0 12px;height:42px}
 .search svg{width:19px;height:19px;color:var(--mut);flex:none}
-.search input{flex:1;min-width:0;height:100%;font-size:16px;outline:none}.search input::placeholder{color:var(--mut)}
+#qx{width:36px;height:42px;margin-right:-8px;display:grid;place-items:center;flex:none}#qx svg{width:17px;height:17px}.search input{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:100%;font-size:16px;outline:none}.search input::placeholder{color:var(--mut)}
 .books{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 4px}
 .books button{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:11.5px;line-height:1.25;min-width:0}
 .books .ring{width:68px;height:68px}.books .ring b{width:62px;height:62px;font-size:15px}
