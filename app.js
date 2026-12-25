@@ -161,7 +161,7 @@ function enter(){const x=DECK[pos];spec=isText(pos)?'':x.k;cur=textAt(pos);const
 function putDone(){doneDue=false;if(mode!=='free'||spec)return;S.doneOn=iso();DECK=DECK.slice();DECK.splice(pos+1,0,{k:'done'});for(const[i,el]of live)if(i>pos){drop(el);live.delete(i)}render();backdrop();save()}
 let rest=0,drag=null,hold=0;const pad=$('#home'); // swipes work over the buttons too
 // the only place that changes the current card
-function turn(to,ms=300){to=clamp(to);if(to!==pos){pos=to;S.scrolls++;day().n++;save();for(const i of[to-1,to,to+1])if(i>=0&&i<=last()&&!live.has(i)){render();break}enter()}
+function turn(to,ms=300){to=clamp(to);if(to!==pos){credit();pos=to;S.scrolls++;day().n++;save();for(const i of[to-1,to,to+1])if(i>=0&&i<=last()&&!live.has(i)){render();break}enter()}
   shiftTo(pos,still.matches?0:ms);clearTimeout(rest);rest=setTimeout(settle,(still.matches?0:ms)+40)}
 function settle(){if(finger)return;const moved=settled!==pos;settled=pos;
   if(Math.abs(pos-origin)>40){origin=pos;for(const[i,el]of live)place(el,i);shiftTo(pos,0)}
@@ -192,13 +192,17 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)return $
 /* ---------- time and reading ---------- */
 const iso=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const day=()=>S.days[iso()]||(S.days[iso()]={c:0,s:0,n:0});
+// a verse counts only after its card was on screen long enough to be read, up to about 600 words a minute
+const need=i=>Math.max(1500,CARDS[i].len*16);
+function credit(){const now=Date.now();if(cur<0||spec||credited||document.hidden||tab!=='home'||!$('#sheet').hidden||now-since<need(cur))return;
+  credited=true;let n=0;const b=BOOKS[CARDS[cur].b],was=b.read,had=nRead;for(const x of CARDS[cur].i)if(x.end)n+=setRead(x.g);
+  day().c+=n;day().v=(day().v||0)+nRead-had;if(S.back)S.back.n++;save();header();if(was<b.len&&b.read===b.len)toast(nRead===NV?'Prečítal si celú Bibliu':`Dočítaná kniha: ${b.name}`)}
 let tick=Date.now();
 setInterval(()=>{const now=Date.now(),dt=now-tick;tick=now;
   if(document.hidden||tab!=='home'||cur<0||!$('#sheet').hidden||dt>3000||spec==='done'){since+=dt;return}
   if(now-touched<90000||speaking){const s=dt/1000,d=day(),was=d.s;S.sec+=s;d.s+=s;dirty=true;
     if(was<S.goal*60&&d.s>=S.goal*60){if(mode==='free'&&S.doneOn!==iso()){doneDue=true;if(!finger&&settled===pos)putDone()}else if(mode==='plan')toast('Dnešný cieľ máš splnený');save()}}
-  // a verse counts only after its card was on screen long enough to be read
-  if(!spec&&!credited&&now-since>=Math.max(2000,CARDS[cur].len*25)){credited=true;let n=0;const b=BOOKS[CARDS[cur].b],was=b.read,had=nRead;for(const x of CARDS[cur].i)if(x.end)n+=setRead(x.g);day().c+=n;day().v=(day().v||0)+nRead-had;if(S.back)S.back.n++;save();header();if(was<b.len&&b.read===b.len)toast(nRead===NV?'Prečítal si celú Bibliu':`Dočítaná kniha: ${b.name}`)}},1000);
+  credit()},1000);
 addEventListener('pointerdown',()=>touched=Date.now(),{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();if(dirty)save(true)}else{kick();if(ref&&Date.now()-pulled>30000)pull().catch(()=>{})}});
 addEventListener('pagehide',()=>dirty&&save(true));
@@ -436,10 +440,11 @@ function open(p,book){const top=tab===p&&(p==='set'||p==='plans')?page.scrollTop
   page.hidden=p==='home';if(p==='home'){touched=since=Date.now();kick();return}
   let h='';
   if(p==='toc'&&book===undefined)h=`<label class="search" style="margin:4px 0 0"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Slovo alebo miesto, napr. Jn 3,16" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Hľadať v Biblii"></label><div id="res">${grid()}</div>`;
-  if(p==='toc'&&book!==undefined){const b=BOOKS[book],k=CARDS[cur];h=sub(esc(b.name),'back','Všetky knihy')+`<div class="bar g"><i style="width:${part(b)}%"></i></div><p class="lead" style="margin-bottom:22px">${pct(part(b))} prečítané</p><div class="ch">`+b.ch.map((c,i)=>{let all=true;for(let g=c.v0;g<c.v1&&all;g++)all=!!R[g];return`<button class="${all?'done':''} ${k.b===book&&k.c===i?'now':''}" data-c="${i}" data-g="${c.v0}"${all?` aria-label="${i+1}, prečítaná"`:''}><span>${i+1}</span></button>`}).join('')+'</div>'}
+  if(p==='toc'&&book!==undefined){const b=BOOKS[book],k=CARDS[cur];h=sub(esc(b.name),'back','Všetky knihy')+`<div class="bar g"><i style="width:${part(b)}%"></i></div><p class="lead" style="margin-bottom:22px">${pct(part(b))} prečítané</p><div class="ch">`+b.ch.map((c,i)=>{const p=chPart(c),all=p===1;return`<button class="${all?'done':p?'some':''} ${k.b===book&&k.c===i?'now':''}" data-c="${i}" data-g="${c.v0}" aria-label="${i+1}${all?', prečítaná':p?`, prečítané ${Math.floor(p*100)} %`:''}"><span>${i+1}</span>${p&&!all?`<i style="--p:${Math.max(8,Math.min(94,p*100))}%"></i>`:''}</button>`}).join('')+'</div>'}
   if(p==='saved')h=saved();if(p==='plans')h=plans();
   if(p==='me')h=me();if(p==='set')h=settings();if(p==='backup')h=backup();
   page.innerHTML=h;page.scrollTop=top;if(book!==undefined)tiles(book);const q=$('#q');if(q){let t=0;const run=()=>{query=q.value.trim();$('#res').innerHTML=query.length<2?grid():find(query)};if(query){q.value=query;run()}q.oninput=()=>{clearTimeout(t);t=setTimeout(run,180)};q.onkeydown=e=>e.key==='Enter'&&q.blur()}}
+const chPart=c=>{let r=0,l=0;for(let g=c.v0;g<c.v1;g++){l+=VERSES[g].len;if(R[g])r+=VERSES[g].len}return r===l?1:r/l};
 let shelf='mk';
 function saved(){const N=Object.entries(S.notes).filter(([,x])=>shelf==='no'?x.n:x.c).sort((a,b)=>b[1].t-a[1].t),M=marks();
   const list=shelf==='mk'?M.map(g=>{const k=CARDS[cardOf(g)];return`<button class="hit" data-g="${g}"><b>${esc(refOf(k))}</b><span>${esc(k.i.map(x=>x.t).join(' '))}</span></button>`}):N.map(([g,x])=>{const v=VERSES[g];return`<button class="hit ${x.c?'c'+x.c:''}" data-g="${g}"><b>${esc(BOOKS[v.b].name)} ${v.c+1},${esc(v.n)}</b>${x.n?`<em>${esc(x.n)}</em>`:''}<span>${esc(v.t)}</span></button>`});
@@ -449,7 +454,7 @@ function plans(){const item=id=>{const P=PLANS[id],st=S.plans[id],on=S.plan===id
   return sub('Plán čítania','from')+`<div class="pick"><button data-plan="" class="${S.plan?'':'on'}" aria-pressed="${!S.plan}"><i></i><span><b>Voľné čítanie</b><small>Čítaš, čo chceš, bez denného rozpisu.</small></span></button>${Object.keys(PLANS).map(item).join('')}</div>
   <button class="go main" data-start>${S.plan?'Čítať dnešnú časť':'Čítať'}</button><p class="empty" style="margin-top:14px">Plán môžeš kedykoľvek zmeniť, postup v každom ti ostane. Vynechaný deň nedobiehaš.</p>`}
 // finished chapters light up with their picture
-function tiles(b){if(S.bg==='off')return;const job=paintJob,L=[...page.querySelectorAll('.ch .done')];(function next(){if(job!==paintJob)return;for(const e of L.splice(0,5)){const c=document.createElement('canvas');e.prepend(c);e.classList.add('lit');paint(c,b,+e.dataset.c,220,176,.75)(2)}if(L.length)requestAnimationFrame(next)})()}
+function tiles(b){if(S.bg==='off')return;const job=paintJob,L=[...page.querySelectorAll('.ch .done,.ch .some')];(function next(){if(job!==paintJob)return;for(const e of L.splice(0,5)){const c=document.createElement('canvas');e.prepend(c);e.classList.add('lit');paint(c,b,+e.dataset.c,220,176,.75)(2)}if(L.length)requestAnimationFrame(next)})()}
 const grid=()=>{const t=part2<0?BOOKS[CARDS[cur].b].t:part2,g=S.last[t];
   return`<div style="margin-top:14px">${seg('part',[[0,'Starý zákon'],[1,'Nový zákon']],t)}</div>${g>=0?`<div class="list" style="margin-top:14px"><button data-g="${g}"><span>Pokračovať</span><em>${esc(BOOKS[VERSES[g].b].name)} ${VERSES[g].c+1}</em>${CHEV}</button></div>`:''}<div class="books">`+BOOKS.map((b,i)=>b.t!==t?'':`<button data-b="${i}"><span class="ring" style="--p:${part(b)}%"><b>${b.ab}</b></span>${b.name}</button>`).join('')+'</div>'};
 function today_(){const P=PLANS[S.plan],st=P&&(S.plans[S.plan]||{day:0,on:''});if(!P)return`<div class="list" style="margin-top:22px">${row('plans','Plán čítania','Voľné čítanie')}</div>`;
@@ -489,7 +494,8 @@ page.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.datas
   else if(d.part){part2=+d.part;$('#res').innerHTML=grid()}else if(d.shelf){shelf=d.shelf;open('saved')}
   else if('plan'in d){const id=d.plan,st=S.plans[id];if(id&&(!st||(st.day>=PLANS[id].days&&S.plan!==id)))S.plans[id]={day:0,on:'',at:0};const was=S.plan;S.plan=id;ahead=false;save();if(was!==id){if(id)goPlan();else go(cardOf(S.v))}open('plans')}
   else if('start'in d||'today'in d){open('home');if(S.plan&&(mode!=='plan'||'today'in d))goPlan()}
-  else if('bm'in d)jump(S.bm.g,S.bm.p);else if('g'in d)jump(+d.g)
+  else if('bm'in d)jump(S.bm.g,S.bm.p);else if('c'in d){const c=BOOKS[VERSES[+d.g].b].ch[+d.c],p=chPart(c);let g=c.v0;if(p&&p<1){while(R[g])g++;if(g>c.v0&&cardOf(g)!==cardOf(c.v0))toast('Prvá neprečítaná strana kapitoly')}jump(g)}
+  else if('g'in d)jump(+d.g)
   else if(d.bg){S.bg=d.bg;save();redraw();open('set')}
   else if(d.auto){S.auto=d.auto;if(d.auto==='voice'&&!Lili)sample();else quiet();save();open('set')}
   else if(d.pace){S.pace=+d.pace;save();open('set')}
