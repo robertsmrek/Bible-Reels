@@ -40,11 +40,19 @@ sup{color:var(--mut);font-size:12px;line-height:0;font-weight:600;margin-right:5
 #rail{position:absolute;z-index:2;right:8px;bottom:14px;display:flex;flex-direction:column;gap:10px}
 #rail button{width:48px;height:48px;display:grid;place-items:center}
 #rail svg{width:30px;height:30px}
-#mark.on{color:var(--heart)}#mark.on svg{fill:currentColor;animation:bump .28s}
+#mark.on{color:var(--heart)}#mark.on svg{fill:currentColor}
 #listen{position:relative}#listen.on{color:var(--acc)}#listen.on svg:not(.turn){width:24px;height:24px}
 #rail .turn{position:absolute;inset:0;width:48px;height:48px;transform:rotate(-90deg);stroke-width:2.5}.ringp{stroke-dasharray:1;stroke-dashoffset:1}.ringp.run{animation:fillring linear forwards}
 @keyframes fillring{to{stroke-dashoffset:0}}
-@keyframes bump{50%{transform:scale(1.22)}}
+/* .tic is a label of the hidden system switch lying over a button; the switch must be rendered, or the iPhone does not tick */
+#tic{position:absolute;left:8px;top:40%;opacity:0;pointer-events:none;z-index:-1}#ticfree{position:absolute;pointer-events:none}
+.tw{position:relative}.tic{position:absolute;inset:0;z-index:1;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.tw:active>button{opacity:.55}#rail button svg{transition:transform .16s}#rail .tw:active svg:not(.turn),nav button:active svg{transform:scale(.86)}nav svg{transition:transform .16s}
+#rail button{position:relative}.burst{position:absolute;left:50%;top:50%;pointer-events:none;color:var(--heart)}
+.burst b{position:absolute;width:56px;height:56px;margin:-28px;border-radius:50%;border:2px solid;animation:ringout .5s ease-out both}
+.burst i{position:absolute;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:currentColor;animation:fly .62s cubic-bezier(.15,.7,.3,1) both}
+@keyframes ringout{from{transform:scale(.25);opacity:.9}to{transform:scale(1.05);opacity:0}}
+@keyframes fly{from{transform:rotate(var(--a)) translateY(-9px) scale(1)}60%{opacity:1}to{transform:rotate(var(--a)) translateY(calc(-1*var(--r))) scale(.2);opacity:0}}
 #who{position:absolute;z-index:2;left:22px;right:72px;bottom:12px;min-height:48px;display:flex;align-items:center;gap:11px;text-align:left}
 .ring{border-radius:50%;display:grid;place-items:center;flex:none;background:conic-gradient(var(--acc) var(--p,0%),var(--line) 0)}
 .ring b{border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:700;letter-spacing:-.01em}
@@ -53,7 +61,7 @@ sup{color:var(--mut);font-size:12px;line-height:0;font-weight:600;margin-right:5
 /* bookmark: short on other pages, long on its own page */
 #ribbon{position:absolute;z-index:2;top:0;right:6px;width:52px;height:calc(var(--sat) + 60px);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #ribbon:active{opacity:1}
-#ribbon i{position:absolute;top:0;left:15px;width:22px;height:calc(var(--sat) + var(--l) + var(--d,0px));background:var(--rib);clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 9px),0 100%);transition:height .38s cubic-bezier(.3,1.5,.5,1),background .2s;--l:34px}
+#ribbon i{transform-origin:50% 0;position:absolute;top:0;left:15px;width:22px;height:calc(var(--sat) + var(--l) + var(--d,0px));background:var(--rib);clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 9px),0 100%);transition:height .38s cubic-bezier(.3,1.5,.5,1),background .2s;--l:34px}
 #ribbon[data-st=none] i{background:var(--mut);opacity:.45;--l:26px}
 #ribbon[data-st=here] i{--l:84px}
 #ribbon.hold i{--l:84px;background:var(--rib);opacity:1;transition:height .45s ease-out,background .2s}
@@ -153,6 +161,7 @@ textarea{width:100%;height:84px;margin:12px 0;background:var(--tile);border-radi
 .opts .sw.auto{background:var(--tile);color:var(--fg)}
 .opts .sw.pic{background:radial-gradient(circle at 60% 35%,#fff1c9,#f5b942 18%,#6b3a08 50%,#000 85%)}.opts .sw.clear{background:repeating-conic-gradient(#8a8a90 0 25%,#4a4a4f 0 50%) 0 0/14px 14px}
 .ln input[type=range]{flex:1;min-width:0;height:44px;accent-color:var(--fg)}
+#sheet .menu .list :is(.tw button,.tw+button){box-shadow:inset 0 1px var(--tile)}
 .pickv{display:none}#sheet .studio-in:not(.picking)>.go{display:none}.picking .view,.picking .tabs,.picking .ctl,.picking .bar2 .btn{display:none!important}.picking>.go{display:block;flex:none;margin:0}
 .picking .pickv{display:block;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}
 .pickv h4{margin:18px 0 8px}.pickv h4:first-child{margin-top:0}
@@ -172,9 +181,9 @@ textarea{width:100%;height:84px;margin:12px 0;background:var(--tile);border-radi
 #sheet p{text-align:center;margin-bottom:14px}
 #sheet .go{display:block;width:100%;min-height:48px;border-radius:12px;font-weight:600;font-size:16px;margin-top:8px;background:var(--line)}
 #sheet .go.main{background:var(--fg);color:var(--bg)}
-.pop{position:absolute;left:50%;top:42%;width:112px;height:112px;margin:-56px;color:var(--heart);fill:currentColor;pointer-events:none;z-index:3;animation:pop .75s ease-out forwards}
-@keyframes pop{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.12);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.1);opacity:0}}
-#toast{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 12px);background:var(--fg);color:var(--bg);border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;width:max-content;max-width:86%;text-align:center}
+.pop{position:absolute;left:50%;top:42%;width:112px;height:112px;margin:-56px;color:var(--heart);fill:currentColor;pointer-events:none;z-index:3;animation:pop .85s ease-out forwards}
+@keyframes pop{0%{transform:rotate(var(--t,0deg)) scale(.3);opacity:0}22%{transform:rotate(var(--t,0deg)) scale(1.16);opacity:1}36%{transform:rotate(var(--t,0deg)) scale(.96)}65%{transform:rotate(var(--t,0deg)) scale(1);opacity:1}100%{transform:translateY(-70px) rotate(var(--t,0deg)) scale(1.18);opacity:0}}
+#toast{position:absolute;pointer-events:none;z-index:6;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 12px);background:var(--fg);color:var(--bg);border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;width:max-content;max-width:86%;text-align:center}
 @media(prefers-reduced-motion:reduce){*:not(.ringp){animation-duration:.01s!important;transition:none!important}}
 #lock{position:fixed;inset:0;z-index:9;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:24px;}
 #lock>*{width:100%;max-width:372px;margin-left:auto;margin-right:auto}
@@ -183,14 +192,14 @@ textarea{width:100%;height:84px;margin:12px 0;background:var(--tile);border-radi
 </style></head><body>
 <div id="app">
 <div id="home">
- <main id="feed"><div id="space"></div></main>
+ <main id="feed"><label id="space" for="tic"></label></main>
  <div id="rail">
   <button id="mark" aria-label="Uložiť"><svg viewBox="0 0 24 24"><path d="M12 20s-8.500-4.900-8.500-11A4.700 4.700 0 0 1 12 6.200 4.700 4.700 0 0 1 20.500 9c0 6.100-8.500 11-8.500 11z"/></svg></button>
   <button id="share" aria-label="Zdieľať"><svg viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></button>
   <button id="pen" aria-label="Zvýrazniť a poznámka"><svg viewBox="0 0 24 24"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500"/></svg></button>
   <button id="listen" aria-label="Prehrávať" aria-pressed="false"><svg class="turn" viewBox="0 0 48 48" aria-hidden="true"><circle class="ringp" cx="24" cy="24" r="22" pathLength="1"/></svg><svg viewBox="0 0 24 24"><path class="pl" d="M8 5v14l11-7z"/><path class="pa" hidden d="M8 5v14M16 5v14"/></svg></button>
  </div>
- <button id="ribbon" data-st="none"><i></i></button>
+ <div id="ribbon" role="button" tabindex="0" data-st="none"><i></i><label class="tic" for="tic" aria-hidden="true"></label></div>
  <button id="backto" hidden><i></i><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2"/></svg><span></span></button>
  <button id="who" aria-label="Vybrať kapitolu"><span id="ava" class="ring"><b></b></span><span><span id="where">Načítavam…</span><span id="ref"></span></span></button>
 </div>
@@ -202,6 +211,7 @@ textarea{width:100%;height:84px;margin:12px 0;background:var(--tile);border-radi
  <button data-p="me" aria-label="Môj pokrok"><svg viewBox="0 0 24 24"><circle class="f" cx="12" cy="8" r="4"/><path class="f" d="M4 21c.8-4.500 4-6.500 8-6.500s7.200 2 8 6.500z"/></svg></button>
 </nav>
 <div id="sheet" hidden></div>
+<input id="tic" type="checkbox" switch tabindex="-1" aria-hidden="true"><label id="ticfree" for="tic" aria-hidden="true"></label>
 <div id="toast" role="status" hidden></div>
 </div>
 <script src="start.js"></script>

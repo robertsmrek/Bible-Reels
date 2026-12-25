@@ -49,7 +49,7 @@ const listOf=L=>{const o=[];for(const x of L){const l=o.at(-1);if(l&&l.b===x.b&&
 
 /* ---------- state ---------- */
 const KEY='biblia-v1';
-const S={v:0,last:[0,-1],read:'',scrolls:0,sec:0,days:{},mk:{},fs:22,theme:'dark',bg:'all',goal:10,plan:'',plans:{},notes:{},doneOn:'',auto:'scroll',pace:15,bm:null,back:null,rd:-1,fm:'',ts:0,ver:2};
+const S={v:0,last:[0,-1],read:'',scrolls:0,sec:0,days:{},mk:{},fs:22,theme:'dark',bg:'all',goal:10,plan:'',plans:{},notes:{},doneOn:'',auto:'scroll',pace:15,bm:null,back:null,rd:-1,fm:'',hap:1,ts:0,ver:2};
 // text fixes removed a few bogus verses, so positions saved by version 1 are shifted
 const GONE=window.GONE||[],shift=g=>g-GONE.filter(x=>x<g).length;
 const isMarked=g=>S.mk[g]>0,marks=()=>Object.keys(S.mk).filter(isMarked).map(Number).sort((a,b)=>S.mk[b]-S.mk[a]);
@@ -69,7 +69,7 @@ function merge(o){
   for(const[g,x]of Object.entries(o.notes||{}))if(+g>=0&&+g<NV&&(+x.t||0)>(S.notes[g]?.t||0))S.notes[g]={c:+x.c||0,n:String(x.n||'').slice(0,2000),t:+x.t}; // empty note = removed
   if(o.bm&&Number.isInteger(o.bm.g)&&o.bm.g<NV&&(+o.bm.t||0)>(S.bm?.t||0))S.bm={g:o.bm.g,q:+o.bm.q||0,t:+o.bm.t,p:PLANS[o.bm.p]?o.bm.p:''}; // g -1 = removed
   if(o.doneOn>S.doneOn)S.doneOn=String(o.doneOn);
-  if((+o.ts||0)>S.ts){if('plan'in o)S.plan=PLANS[o.plan]?o.plan:'';const ok={fs:x=>x>=16&&x<=30,goal:x=>x>=1&&x<=240,theme:x=>['dark','light','auto'].includes(x),bg:x=>['all','open','off'].includes(x),auto:x=>['scroll','voice'].includes(x),pace:x=>x>=5&&x<=40,hint:x=>x===1,share:x=>!!x&&typeof x==='object'};for(const k in ok)if(ok[k](o[k]))S[k]=o[k];
+  if((+o.ts||0)>S.ts){if('plan'in o)S.plan=PLANS[o.plan]?o.plan:'';const ok={fs:x=>x>=16&&x<=30,goal:x=>x>=1&&x<=240,theme:x=>['dark','light','auto'].includes(x),bg:x=>['all','open','off'].includes(x),auto:x=>['scroll','voice'].includes(x),pace:x=>x>=5&&x<=40,hint:x=>x===1,hap:x=>x===0||x===1,share:x=>!!x&&typeof x==='object'};for(const k in ok)if(ok[k](o[k]))S[k]=o[k];
     const v=f(+o.v);if(v>=0&&v<NV)S.v=v;if(Array.isArray(o.last))S.last=o.last.map(g=>g>=0&&g<NV?f(g):-1);const rd=f(+(o.rd??-1));S.rd=rd>=0&&rd<NV?rd:-1;S.fm=String(o.fm||'');const w=o.back;S.back=w&&w.g>=0&&w.g<NV?{g:+w.g,q:+w.q||0,p:PLANS[w.p]?w.p:'',a:!!w.a,n:+w.n||0}:null;S.ts=Math.min(+o.ts,Date.now()+864e5);return true}}
 try{merge(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 // rd = where he really reads (last page that was read there, not just looked at); older saves do not have it, so take the end of the longest read stretch
@@ -174,7 +174,7 @@ function settle(){if(finger)return;const moved=settled!==pos;settled=pos;
   if(doneDue)putDone();render();if(speaking&&(moved||(!autoT&&!utter)))play();backdrop();kick()}
 pad.addEventListener('touchstart',e=>{if(e.touches.length>1){release();return}const t=e.touches[0],p=shown(),x=e.target.closest?.('.txt');clearTimeout(rest);finger=true;if(autoT){clearTimeout(autoT);autoT=0;ringOf(0)}shiftTo(p,0);
   drag={p,y:t.clientY,x:t.clientX,mode:'',log:[[e.timeStamp,t.clientY]],in:x&&x.scrollHeight>x.clientHeight+1?x:null,top:x?x.scrollTop:0};
-  const v=e.target.closest?.('p[data-g]');clearTimeout(hold);if(v)hold=setTimeout(()=>{if(drag&&!drag.mode){drag.mode='none';noteSheet(+v.dataset.g)}},480)},{passive:true});
+  const v=e.target.closest?.('p[data-g]');clearTimeout(hold);if(v)hold=setTimeout(()=>{if(drag&&!drag.mode){drag.mode='none';buzz(12);noteSheet(+v.dataset.g)}},480)},{passive:true});
 pad.addEventListener('touchmove',e=>{e.preventDefault();if(!drag)return;const t=e.touches[0],dy=drag.y-t.clientY,dx=drag.x-t.clientX;
   if(!drag.mode){if(Math.hypot(dx,dy)<8)return;clearTimeout(hold);const n=drag.in;drag.mode=Math.abs(dx)>Math.abs(dy)*1.2?'none':n&&(dy>0?n.scrollTop+n.clientHeight<n.scrollHeight-1:n.scrollTop>1)?'inner':'turn'}
   if(drag.mode==='inner')drag.in.scrollTop=drag.top+dy;if(drag.mode!=='turn')return;
@@ -221,6 +221,22 @@ function header(){if(cur<0)return;const k=CARDS[cur],b=BOOKS[k.b],c=b.ch[k.c],on
   $('#ava b').textContent=b.ab;$('#ava').style.setProperty('--p',part(b)+'%');$('#rail').hidden=$('#who').hidden=!!spec;
   $('#mark').classList.toggle('on',on);$('#mark').setAttribute('aria-pressed',on);ribbon()}
 
+/* ---------- touch: animations and haptics ----------
+   Android has navigator.vibrate. An iPhone (since iOS 26.5) ticks only when a finger really taps a system switch or its
+   label, never from code, so such buttons carry a transparent label of one hidden switch (.tic) that passes the tap on. */
+const canBuzz=typeof navigator.vibrate==='function',canTic='switch'in HTMLInputElement.prototype;
+const TIC=()=>'<label class="tic" for="tic" aria-hidden="true"></label>';
+let armed=false,ticAt=0;
+document.addEventListener('click',e=>{const l=e.target.closest?.('label[for=tic]');if(!l)return;if(!S.hap||l.id==='space'&&!armed)e.preventDefault();else ticAt=Date.now();armed=false}); // runs after the button's own handler
+// in a sheet the action may remove the label, and a removed label does not tick, so there the action comes right after
+document.addEventListener('click',e=>{const l=e.target.closest?.('#sheet .tic');if(!l)return;e.stopPropagation();if(S.hap)ticAt=Date.now();else e.preventDefault();const b=l.previousElementSibling;setTimeout(()=>b.click(),0)},true);
+function buzz(ms=12){if(!S.hap)return;if(canBuzz){try{navigator.vibrate(ms)}catch(e){}}else if(canTic)setTimeout(()=>{if(Date.now()-ticAt>300){ticAt=Date.now();$('#ticfree').click()}},0)} // older iPhones, where a tap was not on a label
+const anim=(el,f,ms,o={})=>{if(!el||still.matches||!el.animate)return;try{return el.animate(f,{duration:ms,easing:'cubic-bezier(.3,1.4,.5,1)',...o})}catch(e){}};
+const spring=(el,a=.7,b=1.25)=>anim(el,[{transform:'scale(1)'},{transform:`scale(${a})`,offset:.2},{transform:`scale(${b})`,offset:.55},{transform:'scale(1)'}],420,{easing:'ease-out'});
+function burst(el){if(still.matches)return;const b=document.createElement('span');b.className='burst';b.innerHTML='<b></b>'+Array.from({length:8},(_,i)=>`<i style="--a:${i*45+12}deg;--r:${i%2?25:31}px"></i>`).join('');el.append(b);setTimeout(()=>b.remove(),700)}
+function cover(b){const w=document.createElement('div');w.className='tw';b.before(w);w.append(b);w.insertAdjacentHTML('beforeend',TIC());w.lastChild.onclick=()=>b.click();return w}
+['#mark','#share','#pen','#listen'].forEach(q=>cover($(q)));
+
 /* ---------- bookmark and the way back ----------
    The red ribbon comes first: it moves only by hand, going to it always lands on its page, and that page then is the
    reading place. The estimate (S.rd, S.back) is used for the way back only when there is no ribbon; otherwise it is
@@ -232,7 +248,7 @@ const spot=()=>{const g=CARDS[cur].i[0].g;return{g,q:cur-cardOf(g)}},cardAt=x=>{
 const bmCard=()=>S.bm&&S.bm.g>=0?cardAt(S.bm):-1,backOn=()=>!!S.back&&cardAt(S.back)!==cur;
 function ribbon(){const c=bmCard(),e=$('#ribbon'),st=c<0?'none':c===cur?'here':'away';if(e.dataset.st!==st)e.dataset.st=st;
   e.setAttribute('aria-label',st==='none'?'Vložiť záložku na túto stranu':st==='here'?'Záložka je na tejto strane':`Záložka: ${at_(S.bm.g)}`);
-  const b=$('#backto'),on=away()&&(c<0?backOn():c!==cur);b.hidden=!on;b.classList.toggle('rib',c>=0);if(on)b.querySelector('span').textContent=c<0?'Späť na '+at_(S.back.g):'Na záložku, '+at_(S.bm.g)}
+  const b=$('#backto'),on=away()&&(c<0?backOn():c!==cur),was=b.hidden;b.hidden=!on;if(on&&was)anim(b,[{transform:'translateY(-24px) scale(.94)',opacity:0},{transform:'none',opacity:1}],360);b.classList.toggle('rib',c>=0);if(on)b.querySelector('span').textContent=c<0?'Späť na '+at_(S.back.g):'Na záložku, '+at_(S.bm.g)}
 // opens a verse; in the plan it was left in, if that day is still open
 function land(x,p,a){const g=x.g,to=cardAt(x);const st=S.plans[p],d=p&&p===S.plan&&st&&schedule(p)[st.day],v=VERSES[g];
   if(d&&(st.on!==iso()||a)&&d.some(x=>x.b===v.b&&x.c===v.c)){st.at=g;ahead=!!a;goPlan();const at=DECK.indexOf(to);if(at>=0&&at!==pos&&to!==cur)goPos(at)}else{go(to);if(cur!==to)goPos(freePos(to))}}
@@ -247,13 +263,15 @@ function jump(x,p,a,how){hush();if(typeof x==='number')x={g:x,q:0};const to=card
   run=0;open('home');land(x,p,a);save()}
 const toMark=()=>{jump(S.bm,S.bm.p,false,'bm');if(spec==='intro')goPos(pos+1)};
 const goBack=()=>{const b=S.back;if(!b)return;S.back=null;S.rd=b.g;run=0;hush();open('home');land(b,b.p,b.a);save()};
-function putMark(){if(cur<0)return;S.bm={...spot(),t:Date.now(),p:mode==='plan'?S.plan:''};S.rd=S.bm.g;if(S.back)S.back.n=BACKN;save();header();toast('Záložka je na '+at_(S.bm.g))}
+function putMark(){if(cur<0)return;S.bm={...spot(),t:Date.now(),p:mode==='plan'?S.plan:''};S.rd=S.bm.g;if(S.back)S.back.n=BACKN;save();header();buzz(18);toast('Záložka je na '+at_(S.bm.g));
+  anim($('#ribbon i'),[0,9,-6,3.5,-1.5,0].map(a=>({transform:`rotate(${a}deg)`})),900,{easing:'ease-in-out',delay:120})}
 function markSheet(){hush();const el=$('#sheet'),here=bmCard()===cur,back=backOn()&&cardAt(S.back)!==bmCard();
-  el.innerHTML=`<div role="dialog" aria-label="Záložka" class="menu"><div class="list">${here?'':`<button data-a="go"><span>Ísť na záložku</span><em>${esc(at_(S.bm.g))}</em></button><button data-a="put"><span>Presunúť záložku sem</span><em>${esc(at_(CARDS[cur].i[0].g))}</em></button>`}${back?`<button data-a="back"><span>Späť, kde si čítal</span><em>${esc(at_(S.back.g))}</em></button>`:''}<button data-a="del"><span>Odstrániť záložku</span></button></div><button class="go" data-a="x">Zavrieť</button></div>`;
-  el.hidden=false;el.onclick=e=>{const a=e.target===el?'x':e.target.closest('button')?.dataset.a;if(!a)return;el.hidden=true;el.innerHTML='';
+  el.innerHTML=`<div role="dialog" aria-label="Záložka" class="menu"><div class="list">${here?'':`<button data-a="go"><span>Ísť na záložku</span><em>${esc(at_(S.bm.g))}</em></button><div class="tw"><button data-a="put"><span>Presunúť záložku sem</span><em>${esc(at_(CARDS[cur].i[0].g))}</em></button>${TIC()}</div>`}${back?`<button data-a="back"><span>Späť, kde si čítal</span><em>${esc(at_(S.back.g))}</em></button>`:''}<button data-a="del"><span>Odstrániť záložku</span></button></div><button class="go" data-a="x">Zavrieť</button></div>`;
+  el.hidden=false;el.onclick=e=>{const a=e.target===el?'x':e.target.closest('[data-a]')?.dataset.a;if(!a)return;el.hidden=true;el.innerHTML='';
     if(a==='go')toMark();else if(a==='put')putMark();else if(a==='back')goBack();else if(a==='del'){S.bm={g:-1,t:Date.now(),p:''};save();header()}kick()}}
 {const e=$('#ribbon'),i=e.querySelector('i');let y0=null,d=0,skip=0,t=0;
   e.onclick=()=>{if(Date.now()-skip<600)return;bmCard()<0?putMark():markSheet()};$('#backto').onclick=()=>bmCard()>=0?toMark():goBack();
+  e.onkeydown=v=>{if(v.key==='Enter'||v.key===' '){v.preventDefault();v.stopPropagation();skip=0;e.onclick()}};
   // holding the ribbon, or pulling it down, puts it on this page
   const press=()=>{clearTimeout(t);if(e.dataset.st==='here')return;e.classList.add('hold');t=setTimeout(()=>{t=0;skip=Date.now()+1e6;off();y0=null;putMark()},450)};
   const off=()=>{clearTimeout(t);e.classList.remove('hold','pull');i.style.removeProperty('--d')};
@@ -266,10 +284,11 @@ function markSheet(){hush();const el=$('#sheet'),here=bmCard()===cur,back=backOn
   e.addEventListener('pointerdown',v=>{if(v.pointerType==='mouse'){skip=0;press()}});for(const n of['pointerup','pointerleave'])e.addEventListener(n,v=>{if(v.pointerType==='mouse'){off();if(skip)skip=Date.now()}})}
 
 /* ---------- actions ---------- */
-let tt=0;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2200)}
-function mark(only){const g=CARDS[cur].i[0].g;if(!isMarked(g))S.mk[g]=Date.now();else if(!only)S.mk[g]=-Date.now();save();header()}
+let tt=0;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;anim(e,[{transform:'translate(-50%,-18px) scale(.94)',opacity:0},{transform:'translate(-50%,0)',opacity:1}],280);clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2200)}
+function mark(only){const g=CARDS[cur].i[0].g,b=$('#mark'),v=b.querySelector('svg');let on=true;if(!isMarked(g))S.mk[g]=Date.now();else if(!only){S.mk[g]=-Date.now();on=false}save();header();buzz(on?14:8);
+  if(on){spring(v,.6,1.35);burst(b)}else anim(v,[{transform:'scale(1)'},{transform:'scale(.72)'},{transform:'scale(1)'}],240,{easing:'ease-out'})}
 $('#mark').onclick=()=>mark();
-let tap=0;feed.addEventListener('click',e=>{const a=e.target.closest('[data-do]')?.dataset.do;if(a)return after(a);if(spec)return;const n=Date.now();if(n-tap<320){mark(true);const s=$('#mark svg').cloneNode(true);s.setAttribute('class','pop');$('#home').append(s);setTimeout(()=>s.remove(),760);tap=0}else tap=n});
+let tap=0;feed.addEventListener('click',e=>{const a=e.target.closest('[data-do]')?.dataset.do;if(a)return after(a);if(spec)return;const n=Date.now();if(n-tap<320){armed=true;mark(true);const h=$('#home').getBoundingClientRect(),s=$('#mark svg').cloneNode(true);s.setAttribute('class','pop');s.style.left=Math.max(60,Math.min(h.width-60,e.clientX-h.left))+'px';s.style.top=Math.max(110,e.clientY-h.top-46)+'px';s.style.setProperty('--t',Math.round(Math.random()*36-18)+'deg');$('#home').append(s);setTimeout(()=>s.remove(),860);tap=0}else tap=n});
 function after(a){if(a==='more')step(1);if(a==='plans')open('plans');if(a==='ahead'){ahead=true;goPlan()}if(a==='back'){const u=unread()[0];goPos(Math.max(0,DECK.indexOf(u)))}}
 $('#who').onclick=()=>{hush();const el=$('#sheet'),b=CARDS[cur].b,P=PLANS[S.plan];
   el.innerHTML=`<div role="dialog" aria-label="Čo chceš čítať" class="menu"><div class="list"><button data-a="ch"><span>Kapitoly</span><em>${esc(BOOKS[b].name)}</em></button><button data-a="all"><span>Všetky knihy</span></button></div>
@@ -350,7 +369,7 @@ function sample(){if(!synth)return toast('Tento prehliadač čítať nahlas nevi
   const u=new SpeechSynthesisUtterance('Na počiatku stvoril Boh nebo a zem.');let ok=0;if(v.length)u.voice=v.find(x=>isSk(x)&&x.localService)||v.find(isSk);u.lang='sk-SK';window.sampleVoice=u;
   u.onstart=()=>{ok=1;toast('Hlas hovorí. Nepočuješ ho? Vypni tichý režim.')};u.onerror=e=>toast('Hlas sa nespustil: '+(e.error||'neznáma chyba'));
   const say=()=>{try{synth.speak(u)}catch(e){toast('Hlas sa nespustil')}};if(synth.speaking||synth.pending){quiet();setTimeout(say,150)}else say();setTimeout(()=>{if(!ok)toast('Telefón hlas nespustil')},3500)}
-$('#listen').onclick=()=>{if(speaking)return hush();
+$('#listen').onclick=()=>{buzz(10);spring($('#listen'),.82,1.12);if(speaking)return hush();
   if(Lili&&S.auto==='voice'){if(!liliHere){toast('Najprv si stiahni hlas');return open('set')}Lili.unlock();if(Lili.state!=='ready')toast('Pripravujem hlas')}
   else if(S.auto==='voice'&&(!synth||(voices().length&&!voices().some(isSk)))){toast(synth?'V telefóne chýba slovenský hlas, karty len posúvam':'Čítanie nahlas tu nefunguje, karty len posúvam');S.auto='scroll';save()}
   speaking=true;button(true);if(S.auto!=='voice'&&!S.hint){S.hint=1;toast('Karty sa posúvajú samy. Hlas zapneš v Nastaveniach.')}
@@ -430,19 +449,19 @@ function studio(){hush();const k=CARDS[cur],o=shareOf(S.share),el=$('#sheet'),pa
       const img=new Image();img.alt='Hotový obrázok';img.src=cv.toDataURL('image/png');el.querySelector('.view').replaceChildren(img);el.querySelector('.tabs').hidden=true;t.hidden=true;el.querySelector('.ctl').innerHTML='<p class="empty">Podrž prst na obrázku a ulož ho.</p><button class="go" data-act="edit">Späť k úpravám</button>';return}
     if(d.act==='edit'){el.querySelector('.view').replaceChildren(cv);el.querySelector('.tabs').hidden=false;el.querySelector('[data-act=send]').hidden=false;controls();draw()}};
   controls();draw()}
-$('#share').onclick=()=>studio();
+$('#share').onclick=()=>{buzz(8);spring($('#share svg'),.8,1.15);studio()};
 
 // highlights and notes: pencil button, or hold a finger on a verse
 const COLORS=['Bez farby','Žltá','Zelená','Modrá','Ružová'];
 function noteSheet(g){hush();const L=[...new Set(CARDS[cur].i.map(x=>x.g))],el=$('#sheet'),born=Date.now();if(!L.includes(g))g=L[0];
   const put=o=>{const y=S.notes[g]||{c:0,n:''};S.notes[g]={c:y.c||0,n:y.n||'',...o,t:Date.now()};save()};
   const draw=()=>{const y=S.notes[g]||{c:0,n:''},v=VERSES[g];el.innerHTML=`<div role="dialog" aria-label="Zvýrazniť a poznámka" class="note">${L.length>1?`<div class="chips">${L.map(x=>`<button data-v="${x}" class="${x===g?'on':''}" aria-pressed="${x===g}" aria-label="Verš ${esc(VERSES[x].n)}">${esc(VERSES[x].n)}</button>`).join('')}</div>`:''}
-    <p class="quote">${esc(v.t.replace(/\n/g,' '))}</p><div class="dots">${COLORS.map((c,i)=>`<button data-c="${i}" class="d${i} ${(y.c||0)===i?'on':''}" aria-label="${c}" aria-pressed="${(y.c||0)===i}"></button>`).join('')}</div>
+    <p class="quote">${esc(v.t.replace(/\n/g,' '))}</p><div class="dots">${COLORS.map((c,i)=>`<div class="tw"><button data-c="${i}" class="d${i} ${(y.c||0)===i?'on':''}" aria-label="${c}" aria-pressed="${(y.c||0)===i}"></button>${TIC()}</div>`).join('')}</div>
     <textarea aria-label="Poznámka" maxlength="2000" placeholder="Poznámka k veršu ${esc(BOOKS[v.b].name)} ${v.c+1},${esc(v.n)}">${esc(y.n||'')}</textarea><button class="go main" data-a="x">Hotovo</button></div>`;
     el.querySelector('textarea').oninput=e=>put({n:e.target.value})};
   draw();el.className='up';el.hidden=false;
-  el.onclick=e=>{if(Date.now()-born<450)return;const d=e.target.dataset;if(e.target===el||d.a==='x'){el.hidden=true;el.innerHTML='';el.className='';redraw()}else if(d.v){g=+d.v;draw()}else if(d.c){put({c:+d.c});draw()}}}
-$('#pen').onclick=()=>noteSheet(CARDS[cur].i[0].g);
+  el.onclick=e=>{if(Date.now()-born<450)return;const d=e.target.dataset;if(e.target===el||d.a==='x'){el.hidden=true;el.innerHTML='';el.className='';redraw()}else if(d.v){g=+d.v;draw()}else if(d.c){put({c:+d.c});draw();buzz(8);spring(el.querySelector('.dots .on'),.8,1.2)}}}
+$('#pen').onclick=()=>{buzz(8);spring($('#pen svg'),.8,1.15);noteSheet(CARDS[cur].i[0].g)};
 
 /* ---------- pages ---------- */
 let tab='home',query='',paintJob=0;
@@ -492,7 +511,7 @@ function me(){const p=sumPart(),d=S.days[iso()]||{c:0,s:0,n:0},rc=p/100*TOTAL,cs
   <div class="br"><span>Čas čítania spolu</span><span>${dur(S.sec)}</span></div>`}
 const seg=(k,o,v)=>`<div class="seg">${o.map(([a,l])=>`<button class="${a===v?'on':''}" aria-pressed="${a===v}" data-${k}="${a}">${l}</button>`).join('')}</div>`;
 const settings=()=>sub('Nastavenia','me')+`<h4>Čítanie</h4><div class="list">${row('plans','Plán čítania',S.plan?esc(PLANS[S.plan].name):'Voľné čítanie')}</div><h4>Denný cieľ</h4>${seg('goal',[[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min']],S.goal)}<h4>Prehrávanie</h4>${seg('auto',[['scroll','Len posúvať'],['voice','Čítať nahlas']],S.auto)}<div style="margin-top:8px">${seg('pace',[[11,'Pomaly'],[15,'Normálne'],[20,'Rýchlo']],S.pace)}</div>${Lili&&S.auto==='voice'&&!liliHere?`<div class="list" style="margin-top:8px"><button data-lili><span>${Lili.state==='loading'?'Sťahujem':'Stiahnuť hlas Lili'}</span><em>${Math.round(Lili.total/1e6)} MB</em></button></div>`:''}<p class="empty" style="margin-top:10px">${S.auto==='voice'&&Lili?'Hlas Lili počíta priamo tvoj telefón. Stiahne sa raz, potom číta aj bez internetu.':S.auto==='voice'?'Karty číta hlas telefónu. Ak nič nepočuješ, vypni tichý režim a pridaj hlasitosť.':'Tlačidlo prehrávania posúva karty samo podľa dĺžky textu.'}</p><h4>Vzhľad</h4>${seg('th',[['dark','Tmavý'],['light','Svetlý'],['auto','Podľa telefónu']],S.theme)}
-  <h4>Obrazy kapitol</h4>${seg('bg',[['all','Všade'],['open','Na začiatku'],['off','Vypnuté']],S.bg)}<p class="empty" style="margin-top:10px">Každá kapitola má vlastný obraz podľa toho, o čom sa v nej píše.</p>
+  ${canBuzz||canTic?`<h4>Vibrácie</h4>${seg('hap',[[1,'Zapnuté'],[0,'Vypnuté']],S.hap)}`:''}<h4>Obrazy kapitol</h4>${seg('bg',[['all','Všade'],['open','Na začiatku'],['off','Vypnuté']],S.bg)}<p class="empty" style="margin-top:10px">Každá kapitola má vlastný obraz podľa toho, o čom sa v nej píše.</p>
   <h4>Veľkosť písma</h4>${seg('fs',[[18,'Malé'],[22,'Stredné'],[25,'Veľké'],[29,'Najväčšie']],S.fs)}
   <h4>Údaje</h4><div class="list">${row('backup','Záloha a prenos postupu')}</div>`;
 const backup=()=>sub('Záloha','set')+`<p class="empty">Postup je ${cloud}. V zálohe je všetko: čo si prečítal, srdiečka, poznámky, záložka aj nastavenia.</p>
@@ -534,12 +553,13 @@ page.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.datas
   else if(d.bg){S.bg=d.bg;save();redraw();open('set')}
   else if(d.auto){S.auto=d.auto;if(d.auto==='voice'&&!Lili)sample();else quiet();save();open('set')}
   else if(d.pace){S.pace=+d.pace;save();open('set')}
+  else if(d.hap){S.hap=+d.hap;save();buzz();open('set')}
   else if(d.goal){S.goal=+d.goal;save();open('set')}
   else if(d.fs){S.fs=+d.fs;look();redraw();save();open('set')}
   else if(d.th){S.theme=d.th;look();save();open('set')}
   else if('ex'in d){const a=$('#bk');a.value=pack();a.select();navigator.clipboard?.writeText(a.value).then(()=>toast('Záloha je skopírovaná'),()=>toast('Text zálohy si skopíruj ručne'))}
   else if('im'in d)restore($('#bk').value);else if('fsave'in d)saveFile();else if('fload'in d)$('#bf').click()};
-document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>open(x.dataset.p));
+document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{if(!x.classList.contains('on'))spring(x.querySelector('svg'),.8,1.14);open(x.dataset.p)});
 // an iPhone home-screen app reports a height without the status bar, which left an empty strip under the tab bar
 function tall(){const r=document.documentElement,on=navigator.standalone===true;r.classList.toggle('alone',on);if(!on||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;const up=innerHeight>=innerWidth,full=up?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width),gap=full-innerHeight;r.style.setProperty('--full',(gap>0&&gap<100?full:innerHeight)+'px')}
 tall();addEventListener('resize',tall);addEventListener('focusout',()=>setTimeout(()=>{if(!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)){scrollTo(0,0);tall()}},60));addEventListener('orientationchange',()=>setTimeout(tall,300));
