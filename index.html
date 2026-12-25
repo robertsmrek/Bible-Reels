@@ -15,7 +15,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-
 button,input,textarea{font:inherit;color:inherit;background:none;border:0;border-radius:0}
 button{cursor:pointer;touch-action:manipulation}
 /* an app, not a web page: text cannot be selected by holding; containers of text fields are left out, because iOS then blocks typing in them */
-#home,#home *,nav,nav *,#toast,.page>:not(.search),.page>:not(.search) :not(textarea),#sheet>*,#sheet :not(textarea,input){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+#home,#home *,nav,nav *,#toast,.page>:not(.search),.page>:not(.search) :not(textarea),#sheet>:not(.note),#sheet :not(textarea,input,.note,.newtag){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 input,textarea{-webkit-user-select:text!important;user-select:text!important;touch-action:auto}
 #sheet .view img{-webkit-touch-callout:default!important}
 #sheet.deaf,#sheet.deaf *{pointer-events:none}
@@ -123,6 +123,20 @@ h4{font-size:15px;font-weight:700;margin:28px 0 14px}
 .hit b{display:block;font-size:13px;margin-bottom:4px}
 .hit span{color:var(--mut);font-size:15px;line-height:1.42;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .hit mark{background:none;color:var(--fg);font-weight:600}
+/* saved */
+#res .bmrow:first-child{margin-top:12px}.fil{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:12px -18px 0;padding:0 18px}.fil::-webkit-scrollbar{display:none}
+.fil button,.tags button{flex:none;height:36px;padding:0 14px;border-radius:18px;background:var(--tile);font-size:14px;font-weight:600;white-space:nowrap}.fil i{font-style:normal;font-weight:500;color:var(--mut);margin-left:3px}
+.fil .on,.tags .on{background:var(--fg);color:var(--bg)}.fil .on i{color:inherit;opacity:.6}
+.lab button{background:none;box-shadow:inset 0 0 0 1px var(--line)}.lab .on{background:var(--fg);box-shadow:none}
+.cols button:not(.any){width:36px;padding:0}.cols .h1{background:#f5b942}.cols .h2{background:#4abe78}.cols .h3{background:#4a90f5}.cols .h4{background:#f55a8c}.cols .on:not(.any){box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--fg)}.cols{padding-top:4px;padding-bottom:4px;margin-top:8px}
+.srt{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--mut);font-size:14px}.srt button{display:flex;align-items:center;gap:4px;min-height:44px;color:var(--fg);font-weight:600}.srt svg{width:16px;height:16px}
+#res .srt+h4{margin-top:4px}
+.hitw{display:flex;align-items:flex-start;border-bottom:1px solid var(--line)}.hitw .hit{flex:1;min-width:0;border:0}.hitw .more{width:44px;height:44px;margin:2px -12px 0 0;flex:none;display:grid;place-items:center;color:var(--mut)}.more svg{width:22px;height:22px;stroke-width:2.6}
+.hitw[class*=" c"] .hit{border-left:3px solid;padding-left:12px}.hitw.c1 .hit{border-color:#f5b942}.hitw.c2 .hit{border-color:#4abe78}.hitw.c3 .hit{border-color:#4a90f5}.hitw.c4 .hit{border-color:#f55a8c}
+.hit .ho{display:inline-block;width:13px;height:13px;margin-left:6px;vertical-align:-2px;color:var(--heart);fill:currentColor}.hit small{display:block;margin-top:6px;font-size:13px;font-weight:600;color:var(--fg);opacity:.75}
+.bk{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;text-align:left;font-size:16px;font-weight:600;border-bottom:1px solid var(--line)}.bk span{flex:1}.bk i{font-style:normal;color:var(--mut);font-weight:500}.bk .chev{transition:transform .2s}.bk.on .chev{transform:rotate(90deg)}
+.tags{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -18px 14px;padding:0 18px}.tags::-webkit-scrollbar{display:none}.tags button{background:var(--line)}.tags .new{color:var(--mut)}
+.newtag{display:flex;gap:8px;margin-bottom:14px}.newtag input{flex:1;min-width:0;height:44px;border-radius:12px;background:var(--line);padding:0 12px;font-size:16px;outline:none}.newtag button{height:44px;padding:0 16px;border-radius:12px;background:var(--fg);color:var(--bg);font-weight:600}
 .empty{color:var(--mut);font-size:15px;line-height:1.5}
 .huge{font-size:68px;font-weight:700;letter-spacing:-.045em;line-height:1}
 .lead{font-size:15px;line-height:1.45;color:var(--mut);margin-top:8px}

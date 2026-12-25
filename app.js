@@ -49,7 +49,7 @@ const listOf=L=>{const o=[];for(const x of L){const l=o.at(-1);if(l&&l.b===x.b&&
 
 /* ---------- state ---------- */
 const KEY='biblia-v1';
-const S={v:0,last:[0,-1],read:'',scrolls:0,sec:0,days:{},mk:{},fs:22,theme:'dark',bg:'all',goal:10,plan:'',plans:{},notes:{},doneOn:'',auto:'scroll',pace:15,bm:null,back:null,rd:-1,fm:'',hap:1,ts:0,ver:2};
+const S={v:0,last:[0,-1],read:'',scrolls:0,sec:0,days:{},mk:{},fs:22,theme:'dark',bg:'all',goal:10,plan:'',plans:{},notes:{},doneOn:'',auto:'scroll',pace:15,bm:null,back:null,rd:-1,fm:'',hap:1,ssort:'new',ts:0,ver:2};
 // text fixes removed a few bogus verses, so positions saved by version 1 are shifted
 const GONE=window.GONE||[],shift=g=>g-GONE.filter(x=>x<g).length;
 const isMarked=g=>S.mk[g]>0,marks=()=>Object.keys(S.mk).filter(isMarked).map(Number).sort((a,b)=>S.mk[b]-S.mk[a]);
@@ -58,6 +58,7 @@ const setRead=g=>{if(R[g])return 0;R[g]=1;nRead++;BOOKS[VERSES[g].b].read+=VERSE
 const enc=()=>{const o=[];for(let i=0;i<NV;i++)if(R[i]){let j=i;while(R[j+1])j++;o.push(i+'-'+j);i=j}return o.join(',')};
 const dec=(s,f)=>String(s||'').split(',').forEach(x=>{const[a,b]=x.split('-').map(n=>f(+n));if(x&&a>=0&&b<NV)for(let i=a;i<=b;i++)setRead(i)});
 // two devices: what was read is united, counters keep the higher value, position follows the newer device
+const tagsOf=k=>[...new Set((Array.isArray(k)?k:[]).map(x=>String(x).replace(/\s+/g,' ').trim().slice(0,30)).filter(Boolean))].slice(0,12);
 function merge(o){
   if(!o||typeof o!=='object')return;
   const f=o.ver>=2?g=>g:shift;dec(o.read,f);
@@ -66,10 +67,10 @@ function merge(o){
   S.scrolls=Math.max(S.scrolls,+o.scrolls||0);S.sec=Math.max(S.sec,+o.sec||0);
   for(const[d,x]of Object.entries(o.days||{})){const y=S.days[d]||{c:0,s:0,n:0};S.days[d]={v:Math.max(y.v||0,+x.v||0),c:Math.max(y.c,+x.c||0),s:Math.max(y.s,+x.s||0),n:Math.max(y.n,+x.n||0)}}
   for(const[id,p]of Object.entries(o.plans||{})){const y=S.plans[id];if(PLANS[id]&&(!y||p.day>y.day||(p.day===y.day&&(+o.ts||0)>S.ts)))S.plans[id]={day:+p.day||0,on:String(p.on||''),at:+p.at||0}}
-  for(const[g,x]of Object.entries(o.notes||{}))if(+g>=0&&+g<NV&&(+x.t||0)>(S.notes[g]?.t||0))S.notes[g]={c:+x.c||0,n:String(x.n||'').slice(0,2000),t:+x.t}; // empty note = removed
+  for(const[g,x]of Object.entries(o.notes||{}))if(+g>=0&&+g<NV&&(+x.t||0)>(S.notes[g]?.t||0))S.notes[g]={c:+x.c||0,n:String(x.n||'').slice(0,2000),k:tagsOf(x.k),t:+x.t}; // empty note = removed
   if(o.bm&&Number.isInteger(o.bm.g)&&o.bm.g<NV&&(+o.bm.t||0)>(S.bm?.t||0))S.bm={g:o.bm.g,q:+o.bm.q||0,t:+o.bm.t,p:PLANS[o.bm.p]?o.bm.p:''}; // g -1 = removed
   if(o.doneOn>S.doneOn)S.doneOn=String(o.doneOn);
-  if((+o.ts||0)>S.ts){if('plan'in o)S.plan=PLANS[o.plan]?o.plan:'';const ok={fs:x=>x>=16&&x<=30,goal:x=>x>=1&&x<=240,theme:x=>['dark','light','auto'].includes(x),bg:x=>['all','open','off'].includes(x),auto:x=>['scroll','voice'].includes(x),pace:x=>x>=5&&x<=40,hint:x=>x===1,hap:x=>x===0||x===1,share:x=>!!x&&typeof x==='object'};for(const k in ok)if(ok[k](o[k]))S[k]=o[k];
+  if((+o.ts||0)>S.ts){if('plan'in o)S.plan=PLANS[o.plan]?o.plan:'';const ok={fs:x=>x>=16&&x<=30,goal:x=>x>=1&&x<=240,theme:x=>['dark','light','auto'].includes(x),bg:x=>['all','open','off'].includes(x),auto:x=>['scroll','voice'].includes(x),pace:x=>x>=5&&x<=40,hint:x=>x===1,hap:x=>x===0||x===1,ssort:x=>['new','book'].includes(x),share:x=>!!x&&typeof x==='object'};for(const k in ok)if(ok[k](o[k]))S[k]=o[k];
     const v=f(+o.v);if(v>=0&&v<NV)S.v=v;if(Array.isArray(o.last))S.last=o.last.map(g=>g>=0&&g<NV?f(g):-1);const rd=f(+(o.rd??-1));S.rd=rd>=0&&rd<NV?rd:-1;S.fm=String(o.fm||'');const w=o.back;S.back=w&&w.g>=0&&w.g<NV?{g:+w.g,q:+w.q||0,p:PLANS[w.p]?w.p:'',a:!!w.a,n:+w.n||0}:null;S.ts=Math.min(+o.ts,Date.now()+864e5);return true}}
 try{merge(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 // rd = where he really reads (last page that was read there, not just looked at); older saves do not have it, so take the end of the longest read stretch
@@ -97,7 +98,7 @@ const textAt=p=>{const x=DECK[p];if(typeof x==='number')return x;if(x?.k==='intr
 let H=0,origin=0,cur=-1,settled=-1,since=Date.now(),credited=false,touched=Date.now();const live=new Map();
 const NB=/(^|[\s„(])([aikosuvz]) /gi,nb=s=>s.replace(NB,'$1$2\u00a0').replace(NB,'$1$2\u00a0'); // no single-letter words at line ends
 const PEN='<svg class="pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>';
-function verse(x,hideNo){const no=x.n&&!hideNo?`<sup>${esc(x.n)}</sup>`:'',L=x.t.split('\n'),o=S.notes[x.g],w=t=>o?.c?`<mark class="h${o.c}">${t}</mark>`:t,pen=o?.n&&x.end?PEN:'';
+function verse(x,hideNo){const no=x.n&&!hideNo?`<sup>${esc(x.n)}</sup>`:'',L=x.t.split('\n'),o=S.notes[x.g],w=t=>o?.c?`<mark class="h${o.c}">${t}</mark>`:t,pen=(o?.n||o?.k?.length)&&x.end?PEN:'';
   if(L.length>1&&L.every(l=>l.length<75))return`<p data-g="${x.g}">${L.map((l,i)=>`<span class="l">${i?'':no}${w(nb(esc(l)))}${i===L.length-1?pen:''}</span>`).join('')}</p>`;
   return`<p data-g="${x.g}">${no}${w(nb(esc(x.t)).replace(/\n/g,'<br>'))}${pen}</p>`}
 function make(p){const x=DECK[p],i=textAt(p),k=CARDS[i],bk=BOOKS[k.b],el=document.createElement('article'),open=!isText(p)||i===bk.ch[k.c].c0;el.className='card'+(isText(p)?'':' '+x.k);
@@ -458,16 +459,17 @@ $('#share').onclick=()=>{buzz(8);spring($('#share svg'),.8,1.15);studio()};
 
 // highlights and notes: pencil button, or hold a finger on a verse
 const COLORS=['Bez farby','Žltá','Zelená','Modrá','Ružová'];
-function noteSheet(g,held){hush();const L=[...new Set(CARDS[cur].i.map(x=>x.g))],el=$('#sheet');let born=Date.now();if(!L.includes(g))g=L[0];
-  const put=o=>{const y=S.notes[g]||{c:0,n:''};S.notes[g]={c:y.c||0,n:y.n||'',...o,t:Date.now()};save()};
-  const draw=()=>{const y=S.notes[g]||{c:0,n:''},v=VERSES[g];el.innerHTML=`<div role="dialog" aria-label="Zvýrazniť a poznámka" class="note">${L.length>1?`<div class="chips">${L.map(x=>`<button data-v="${x}" class="${x===g?'on':''}" aria-pressed="${x===g}" aria-label="Verš ${esc(VERSES[x].n)}">${esc(VERSES[x].n)}</button>`).join('')}</div>`:''}
+function noteSheet(g,held){hush();const L=[...new Set(CARDS[tab==='saved'?cardOf(g):cur].i.map(x=>x.g))],el=$('#sheet');let born=0;if(!L.includes(g))g=L[0];
+  const put=o=>{const y=S.notes[g]||{c:0,n:''};S.notes[g]={c:y.c||0,n:y.n||'',k:y.k||[],...o,t:Date.now()};save()};let adding=false;
+  const draw=()=>{const y=S.notes[g]||{c:0,n:''},v=VERSES[g],mine=y.k||[],all=[...new Set([...mine,...allTags().map(x=>x[0])])];el.innerHTML=`<div role="dialog" aria-label="Zvýrazniť a poznámka" class="note">${L.length>1?`<div class="chips">${L.map(x=>`<button data-v="${x}" class="${x===g?'on':''}" aria-pressed="${x===g}" aria-label="Verš ${esc(VERSES[x].n)}">${esc(VERSES[x].n)}</button>`).join('')}</div>`:''}
     <p class="quote">${esc(v.t.replace(/\n/g,' '))}</p><div class="dots">${COLORS.map((c,i)=>`<div class="tw"><button data-c="${i}" class="d${i} ${(y.c||0)===i?'on':''}" aria-label="${c}" aria-pressed="${(y.c||0)===i}"></button>${TIC()}</div>`).join('')}</div>
-    <textarea aria-label="Poznámka" maxlength="2000" placeholder="Poznámka k veršu ${esc(BOOKS[v.b].name)} ${v.c+1},${esc(v.n)}">${esc(y.n||'')}</textarea><button class="go main" data-a="x">Hotovo</button></div>`;
-    el.querySelector('textarea').oninput=e=>put({n:e.target.value})};
+    <textarea aria-label="Poznámka" maxlength="2000" placeholder="Poznámka k veršu ${esc(BOOKS[v.b].name)} ${v.c+1},${esc(v.n)}">${esc(y.n||'')}</textarea><div class="tags">${all.map(k=>`<button data-k="${esc(k)}" class="${mine.includes(k)?'on':''}" aria-pressed="${mine.includes(k)}">${esc(k)}</button>`).join('')}${adding?'':'<button data-k="" class="new">+ Štítok</button>'}</div>${adding?'<form class="newtag"><input type="text" maxlength="30" enterkeyhint="done" autocomplete="off" placeholder="Napr. modlitba, útecha" aria-label="Názov štítka"><button>Pridať</button></form>':''}<button class="go main" data-a="x">Hotovo</button></div>`;
+    el.querySelector('textarea').oninput=e=>put({n:e.target.value});const f=el.querySelector('.newtag');if(f)f.onsubmit=e=>{e.preventDefault();addTag()}};
+  const addTag=()=>{const i=el.querySelector('.newtag input'),k=tagsOf([i?.value])[0];adding=false;if(k){const m=S.notes[g]?.k||[],have=allTags().find(x=>norm(x[0])===norm(k));put({k:tagsOf([...m,have?have[0]:k])})}draw()};
   draw();el.className='up';el.hidden=false;
   // opened by holding: the finger is still down over the panel, so the panel stays deaf until it is lifted
   if(held){el.classList.add('deaf');born=Infinity;const up=()=>{removeEventListener('touchend',up,true);removeEventListener('touchcancel',up,true);born=Date.now();setTimeout(()=>el.classList.remove('deaf'),120)};addEventListener('touchend',up,true);addEventListener('touchcancel',up,true)}
-  el.onclick=e=>{if(Date.now()-born<450)return;const d=e.target.dataset;if(e.target===el||d.a==='x'){el.hidden=true;el.innerHTML='';el.className='';redraw()}else if(d.v){g=+d.v;draw()}else if(d.c){put({c:+d.c});draw();buzz(8);spring(el.querySelector('.dots .on'),.8,1.2)}}}
+  el.onclick=e=>{if(Date.now()-born<250)return;const d=e.target.dataset;if(e.target===el||d.a==='x'){if(adding)addTag();el.hidden=true;el.innerHTML='';el.className='';redraw();if(tab==='saved')open('saved')}else if('k'in d){if(!d.k){adding=true;draw();el.querySelector('.newtag input').focus()}else{const m=S.notes[g]?.k||[];put({k:m.includes(d.k)?m.filter(x=>x!==d.k):[...m,d.k]});buzz(8);draw()}}else if(d.v){if(adding)addTag();g=+d.v;draw()}else if(d.c){put({c:+d.c});draw();buzz(8);spring(el.querySelector('.dots .on'),.8,1.2)}}}
 $('#pen').onclick=()=>{buzz(8);spring($('#pen svg'),.8,1.15);noteSheet(CARDS[cur].i[0].g)};
 
 /* ---------- pages ---------- */
@@ -480,29 +482,57 @@ const GEAR='<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><ci
 const CHEV='<svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>',sub=(t,act,label='Späť')=>`<div class="top sub"><button class="icon" data-${act} aria-label="${label}"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h1>${t}</h1></div>`;
 const row=(d,l,v='')=>`<button data-${d}><span>${l}</span><em>${v}</em>${CHEV}</button>`;
 let part2=-1,from='me';
+const field_=ph=>`<form class="search" role="search" autocomplete="off" style="margin:4px 0 0"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="text" inputmode="text" enterkeyhint="search" placeholder="${ph}" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Hľadať"><button type="button" id="qx" aria-label="Vymazať" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>`;
 const top_=(t,act,ico,label)=>`<div class="top"><h1>${t}</h1>${act?`<button class="icon" data-${act} aria-label="${label}">${ico}</button>`:''}</div>`;
-function open(p,book){const top=tab===p&&(p==='set'||p==='plans')?page.scrollTop:0;if(p==='plans'&&tab!=='plans')from=tab;tab=p;paintJob++;if(p!=='home')hush();
+function open(p,book){const top=tab===p&&(p==='set'||p==='plans')?page.scrollTop:0;if(p==='plans'&&tab!=='plans')from=tab;if(tab==='saved')stop=page.scrollTop;tab=p;paintJob++;if(p!=='home')hush();
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.p===(p==='set'||p==='plans'||p==='backup'?'me':p)));
   page.hidden=p==='home';if(p==='home'){touched=since=Date.now();setTimeout(resized,0);kick();return}
   let h='';
-  if(p==='toc'&&book===undefined)h=`<form class="search" role="search" autocomplete="off" style="margin:4px 0 0"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="text" inputmode="text" enterkeyhint="search" placeholder="Slovo alebo miesto, napr. Jn 3,16" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Hľadať v Biblii"><button type="button" id="qx" aria-label="Vymazať" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form><div id="res">${grid()}</div>`;
+  if(p==='toc'&&book===undefined)h=field_('Slovo alebo miesto, napr. Jn 3,16')+`<div id="res">${grid()}</div>`;
   if(p==='toc'&&book!==undefined){const b=BOOKS[book],k=CARDS[cur];h=sub(esc(b.name),'back','Všetky knihy')+`<div class="bar g"><i style="width:${part(b)}%"></i></div><p class="lead" style="margin-bottom:22px">${pct(part(b))} prečítané</p><div class="ch">`+b.ch.map((c,i)=>{const p=chPart(c),all=p===1;return`<button class="${all?'done':p?'some':''} ${k.b===book&&k.c===i?'now':''}" data-c="${i}" data-g="${c.v0}" aria-label="${i+1}${all?', prečítaná':p?`, prečítané ${Math.floor(p*100)} %`:''}"><span>${i+1}</span>${S.bm&&S.bm.g>=c.v0&&S.bm.g<c.v1?'<u></u>':''}${p&&!all?`<i style="--p:${Math.max(8,Math.min(94,p*100))}%"></i>`:''}</button>`}).join('')+'</div>'}
   if(p==='saved')h=saved();if(p==='plans')h=plans();
   if(p==='me')h=me();if(p==='set')h=settings();if(p==='backup')h=backup();
-  page.innerHTML=h;page.scrollTop=top;if(book!==undefined)tiles(book);const q=$('#q');if(q)searchBox(q)}
+  page.innerHTML=h;page.scrollTop=top;if(book!==undefined)tiles(book);const q=$('#q');if(p==='saved'){savedDraw();page.scrollTop=stop;searchBox(q,sq,v=>{sq=v;smax=60;savedDraw()})}else if(q)searchBox(q,query,v=>{query=v;$('#res').innerHTML=v.length<2?grid():find(v)})}
 // plain text field in a form, the same kind as the password field, which types well on the iPhone; it is never redrawn while typing
-function searchBox(q){let t=0,shown=null;const x=$('#qx');
-  const run=()=>{clearTimeout(t);query=q.value.trim();if(query===shown)return;shown=query;$('#res').innerHTML=query.length<2?grid():find(query)};
+function searchBox(q,first,show){let t=0,shown=null;const x=$('#qx');
+  const run=()=>{clearTimeout(t);const v=q.value.trim();if(v===shown)return;shown=v;show(v)};
   const soon=()=>{x.hidden=!q.value;clearTimeout(t);t=setTimeout(run,180)};
-  if(query){q.value=query;x.hidden=false;run()}else shown='';
+  if(first){q.value=first;x.hidden=false;run()}else shown='';
   for(const n of['input','keyup','change','compositionend'])q.addEventListener(n,soon);
   q.form.onsubmit=e=>{e.preventDefault();run();q.blur()};
   x.onclick=e=>{e.stopPropagation();q.value='';x.hidden=true;run();q.focus()}}
 const chPart=c=>{let r=0,l=0;for(let g=c.v0;g<c.v1;g++){l+=VERSES[g].len;if(R[g])r+=VERSES[g].len}return r===l?1:r/l};
-let shelf='mk';
-function saved(){const N=Object.entries(S.notes).filter(([,x])=>shelf==='no'?x.n:x.c).sort((a,b)=>b[1].t-a[1].t),M=marks();
-  const list=shelf==='mk'?M.map(g=>{const k=CARDS[cardOf(g)];return`<button class="hit" data-g="${g}"><b>${esc(refOf(k))}</b><span>${esc(k.i.map(x=>x.t).join(' '))}</span></button>`}):N.map(([g,x])=>{const v=VERSES[g];return`<button class="hit ${x.c?'c'+x.c:''}" data-g="${g}"><b>${esc(BOOKS[v.b].name)} ${v.c+1},${esc(v.n)}</b>${x.n?`<em>${esc(x.n)}</em>`:''}<span>${esc(v.t)}</span></button>`});
-  return top_('Uložené')+bmRow()+seg('shelf',[['mk','Srdiečka'],['hl','Zvýraznené'],['no','Poznámky']],shelf)+(list.join('')||`<p class="empty" style="margin-top:22px">${{mk:'Keď ťa niečo zaujme, ťukni na text dvakrát.',hl:'Podrž prst na verši a vyber farbu.',no:'Podrž prst na verši a napíš, prečo ťa zaujal.'}[shelf]}</p>`)}
+/* ---------- saved ----------
+   One list of hearts, highlights and notes; every verse is there once. Search, kind, colour and label narrow it together. */
+const HEART='<svg class="ho" viewBox="0 0 24 24"><path d="M12 20s-8.500-4.900-8.500-11A4.700 4.700 0 0 1 12 6.200 4.700 4.700 0 0 1 20.500 9c0 6.100-8.500 11-8.500 11z"/></svg>';
+let shelf='all',sq='',scol=0,stag='',smax=60,sopen=new Set(),stop=0;
+const allTags=()=>{const m=new Map();for(const x of Object.values(S.notes))for(const k of x.k||[])m.set(k,(m.get(k)||0)+1);return[...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'sk'))};
+function savedAll(){const m=new Map();
+  for(const g of marks()){const k=CARDS[cardOf(g)];m.set(g,{g,h:1,c:0,n:'',k:[],t:S.mk[g],ref:refOf(k),text:k.i.map(x=>x.t).join(' ')})}
+  for(const[i,x]of Object.entries(S.notes)){if(!x.c&&!x.n&&!x.k?.length)continue;const g=+i,v=VERSES[g],o=m.get(g)||{g,h:0,ref:at_(g),text:v.t,t:0};m.set(g,{...o,c:x.c,n:x.n,k:x.k||[],t:Math.max(o.t,x.t)})}
+  return[...m.values()]}
+const KIND={all:()=>true,mk:x=>x.h,hl:x=>x.c,no:x=>x.n};
+function savedList(){const A=savedAll(),ws=norm(sq).split(/\s+/).filter(Boolean);
+  const hit=x=>{if(!ws.length)return true;const v=VERSES[x.g],h=norm(`${x.ref} ${BOOKS[v.b].ab} ${v.c+1},${v.n} ${x.text} ${x.n} ${x.k.join(' ')}`);return ws.every(w=>h.includes(w))};
+  return A.filter(x=>KIND[shelf](x)&&(shelf!=='hl'||!scol||x.c===scol)&&(!stag||x.k.includes(stag))&&hit(x))}
+function when(t){const d=new Date(t),n=new Date();if(t<15778368e5)return'Staršie';const days=Math.round((new Date(iso(n)+'T12:00')-new Date(iso(d)+'T12:00'))/864e5);
+  if(days<=0)return'Dnes';if(days===1)return'Včera';if(days<7)return'Posledných 7 dní';const m=d.toLocaleDateString('sk-SK',{month:'long',year:'numeric'});return m[0].toUpperCase()+m.slice(1)}
+const savedRow=x=>`<div class="hitw ${x.c?'c'+x.c:''}"><button class="hit" data-g="${x.g}"><b>${esc(x.ref)}${x.h?HEART:''}</b>${x.n?`<em>${esc(x.n)}</em>`:''}<span>${esc(x.text.replace(/\n/g,' '))}</span>${x.k.length?`<small>${x.k.map(esc).join(', ')}</small>`:''}</button><button class="more" data-ed="${x.g}" aria-label="Upraviť ${esc(x.ref)}"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button></div>`;
+function savedRes(){const A=savedAll(),n=k=>A.filter(KIND[k]).length,L=savedList(),T=allTags(),plain_=!sq&&!stag&&shelf==='all';if(stag&&!T.some(x=>x[0]===stag)){stag='';return savedRes()}
+  if(!A.length)return bmRow()+`<p class="empty" style="margin-top:22px">Zatiaľ tu nič nemáš. Keď ťa niečo zaujme, ťukni na text dvakrát. Podržaním verša ho zvýrazníš, pridáš poznámku alebo štítok.</p>`;
+  const chip=(k,v,l,c,on)=>`<button data-${k}="${esc(v)}" class="${on?'on':''}" aria-pressed="${on}">${l}${c===''?'':` <i>${nf(c)}</i>`}</button>`;
+  let h=(plain_?bmRow():'')+`<div class="fil">${[['all','Všetko'],['mk','Srdiečka'],['hl','Zvýraznené'],['no','Poznámky']].map(([k,l])=>chip('shelf',k,l,n(k),shelf===k)).join('')}</div>`;
+  if(shelf==='hl')h+=`<div class="fil cols">${[0,1,2,3,4].map(c=>`<button data-scol="${c}" class="${c?'h'+c:'any'} ${scol===c?'on':''}" aria-pressed="${scol===c}" aria-label="${c?COLORS[c]:'Všetky farby'}">${c?'':'Všetky'}</button>`).join('')}</div>`;
+  if(T.length)h+=`<div class="fil lab">${T.map(([k,c])=>chip('stag',k,esc(k),c,stag===k)).join('')}</div>`;
+  h+=`<div class="srt"><span>${nf(L.length)} ${word(L.length,'položka','položky','položiek')}</span><button data-ssort>${S.ssort==='new'?'Od najnovších':'Podľa knihy'}<svg viewBox="0 0 24 24"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></button></div>`;
+  if(!L.length)return h+`<p class="empty">Nič tu nesedí. Skús iné slovo alebo zruš filter.</p>${plain_?'':'<button class="go" data-sclear>Zrušiť filtre</button>'}`;
+  if(S.ssort==='book'){L.sort((a,b)=>a.g-b.g);const by=new Map();for(const x of L){const b=VERSES[x.g].b;by.has(b)?by.get(b).push(x):by.set(b,[x])}
+    // many items: books stay folded and serve as an index
+    const fold=L.length>25&&by.size>1&&!sq;for(const[b,X]of by){const on=!fold||sopen.has(b);h+=(fold?`<button class="bk ${on?'on':''}" data-sbook="${b}" aria-expanded="${on}"><span>${esc(BOOKS[b].name)}</span><i>${X.length}</i>${CHEV}</button>`:`<h4>${esc(BOOKS[b].name)}</h4>`)+(on?X.map(savedRow).join(''):'')}return h}
+  L.sort((a,b)=>b.t-a.t||a.g-b.g);let was='';for(const x of L.slice(0,smax)){const w=when(x.t);if(w!==was)h+=`<h4>${was=w}</h4>`;h+=savedRow(x)}
+  return h+(L.length>smax?`<button class="go" data-smore>Zobraziť ďalšie</button>`:'')}
+const savedDraw=()=>{const X=[...page.querySelectorAll('.fil')].map(e=>e.scrollLeft);$('#res').innerHTML=savedRes();page.querySelectorAll('.fil').forEach((e,i)=>e.scrollLeft=X[i]||0)};
+const saved=()=>top_('Uložené')+field_('Hľadať v uložených')+'<div id="res"></div>';
 function plans(){const item=id=>{const P=PLANS[id],st=S.plans[id],on=S.plan===id,len=schedule(id).flat().reduce((s,c)=>s+c.len,0),end=st&&st.day>=P.days;
     return`<button data-plan="${id}" class="${on?'on':''}" aria-pressed="${on}"><i></i><span><b>${P.name}</b><small>${P.about} Asi ${mins(len/P.days)} denne.</small>${st&&st.day?`<small class="n">${end?'Dokončený':`Prečítané dni: ${st.day} z ${P.days}`}</small>`:''}</span></button>`};
   return sub('Plán čítania','from')+`<div class="pick"><button data-plan="" class="${S.plan?'':'on'}" aria-pressed="${!S.plan}"><i></i><span><b>Voľné čítanie</b><small>Čítaš, čo chceš, bez denného rozpisu.</small></span></button>${Object.keys(PLANS).map(item).join('')}</div>
@@ -560,7 +590,11 @@ function find(q){const n=norm(q),m=n.match(/^(\d?)\.?\s*([a-z][a-z ]*?)\.?\s*(\d
 page.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
   if('b'in d)open('toc',+d.b);else if('back'in d)open('toc');else if('set'in d)open('set');else if('me'in d)open('me');
   else if('plans'in d)open('plans');else if('backup'in d)open('backup');else if('lili'in d)getLili(t);else if('from'in d){const f=from;open(['set','home'].includes(f)?f:'me')}
-  else if(d.part){part2=+d.part;$('#res').innerHTML=grid()}else if(d.shelf){shelf=d.shelf;open('saved')}
+  else if(d.part){part2=+d.part;$('#res').innerHTML=grid()}else if(d.shelf){shelf=d.shelf;scol=0;smax=60;savedDraw()}
+  else if('scol'in d){scol=+d.scol;smax=60;savedDraw()}else if('stag'in d){stag=stag===d.stag?'':d.stag;smax=60;savedDraw()}
+  else if('ssort'in d){S.ssort=S.ssort==='new'?'book':'new';save();savedDraw()}else if('sbook'in d){const b=+d.sbook;sopen.has(b)?sopen.delete(b):sopen.add(b);savedDraw()}
+  else if('smore'in d){smax+=100;savedDraw()}else if('sclear'in d){sq=stag='';shelf='all';scol=0;$('#q').value='';$('#qx').hidden=true;stop=0;page.scrollTop=0;savedDraw()}
+  else if('ed'in d)noteSheet(+d.ed)
   else if('plan'in d){const id=d.plan,st=S.plans[id];if(id&&(!st||(st.day>=PLANS[id].days&&S.plan!==id)))S.plans[id]={day:0,on:'',at:0};const was=S.plan;S.plan=id;ahead=false;save();if(was!==id){if(id)goPlan();else go(freeSpot())}open('plans')}
   else if('start'in d||'today'in d){open('home');if(S.plan&&(mode!=='plan'||'today'in d))goPlan()}
   else if('own'in d)jump(+d.own,'',false,'own');else if('bm'in d)toMark();else if('c'in d){const c=BOOKS[VERSES[+d.g].b].ch[+d.c],p=chPart(c);if(S.bm&&S.bm.g>=c.v0&&S.bm.g<c.v1){toast('Otvorené na záložke');return toMark()}let g=c.v0;if(p&&p<1){if(S.rd>=c.v0&&S.rd<c.v1)g=S.rd;while(g<c.v1&&R[g])g++;if(g===c.v1){g=c.v0;while(R[g])g++}if(g>c.v0&&cardOf(g)!==cardOf(c.v0))toast('Pokračuješ tam, kde si skončil')}jump(g,'',false,'ch')}
