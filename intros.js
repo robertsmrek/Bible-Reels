@@ -75,3 +75,22 @@ window.INTRO=[
 ['Júda, ktorý sa predstavuje ako Jakubov brat.','Asi roky 60 – 100','Naliehavé varovanie pred ľuďmi, ktorí prekrúcajú vieru.'],
 ['Autor sa volá Ján. Tradícia ho stotožňuje s apoštolom.','Asi roky 90 – 100','Videnia plné symbolov pre prenasledovaných kresťanov. Nie je to rozpis budúcnosti, ale posolstvo, že zlo nemá posledné slovo.']
 ];
+/* Discover page. Topics: [name, picture, verses]; stories: [name, one line, from-to]. Numbers follow this translation. */
+window.TOPICS=[
+['Strach','oheň','Iz 41,10;Ž 23,4;Ž 27,1;Joz 1,9;Mt 14,27;2Tim 1,7;1Jn 4,18;Ž 56,4;Dt 31,6'],
+['Úzkosť','vietor','Flp 4,6-7;1Pt 5,7;Mt 6,25;Mt 6,34;Mt 11,28;Ž 94,19;Ž 55,23;Jn 14,27'],
+['Nádej','svetlo','Jer 29,11;Rim 15,13;Iz 40,31;Nár 3,22;Rim 8,28;Ž 42,6;Rim 5,5;Zjv 21,4'],
+['Pokoj','more','Jn 16,33;Ž 4,9;Iz 26,3;Flp 4,7;Ž 46,11;Mt 5,9;Nm 6,24-26;Jn 14,27'],
+['Láska','kruhy','1Kor 13,4-7;Jn 3,16;1Jn 4,7;Jn 13,34;Rim 8,38-39;Jn 15,13;Pies 8,6;1Jn 4,16'],
+['Odpustenie','dážď','1Jn 1,9;Ž 103,12;Kol 3,13;Mt 6,14;Mt 18,21-22;Lk 6,37;Iz 1,18;Ef 4,32'],
+['Smútok','hviezdy','Ž 34,19;Mt 5,4;Jn 11,25;Ž 147,3;2Kor 1,3-4;Iz 43,2;Ž 30,6;Zjv 21,4'],
+['Samota','púšť','Mt 28,20;Ž 139,7;Dt 31,8;Ž 27,10;Iz 49,15;Jn 14,18;Ž 68,7;Gn 2,18'],
+['Sila','hory','Flp 4,13;Iz 40,29-31;2Kor 12,9;Ž 46,2;Ef 6,10;Ž 121,1-2;Neh 8,10;Ž 18,3'],
+['Viera','kríž','Hebr 11,1;Mk 9,24;Mt 17,20;Rim 10,17;Jak 2,17;Prís 3,5;2Kor 5,7;Jn 20,29'],
+['Modlitba','struny','Mt 6,9-13;Mt 7,7;1Sol 5,16-18;Jak 5,16;Mk 11,24;Ž 145,18;Lk 18,1;Rim 8,26'],
+['Vďačnosť','obilie','1Sol 5,18;Ž 118,24;Ž 107,1;Kol 3,15;Ž 100,4;Ef 5,20;Jak 1,17;Lk 17,15-16'],
+['Múdrosť','chrám','Jak 1,5;Prís 9,10;Prís 16,9;Kaz 3,1;Múd 6,12;Prís 4,23;Mt 7,24;Prís 3,5'],
+['Rodina','strom','Ex 20,12;Joz 24,15;Prís 22,6;Ef 6,4;Ž 127,3;Rút 1,16']];
+window.STORIES=[
+['Stvorenie sveta','Gn 1,1-Gn 2,3'],['Adam a Eva','Gn 3,1-Gn 3,24'],['Noe a potopa','Gn 6,9-Gn 8,22'],['Babylonská veža','Gn 11,1-Gn 11,9'],['Abrahám a Izák','Gn 22,1-Gn 22,19'],['Jozef predaný bratmi','Gn 37,1-Gn 37,36'],['Horiaci ker','Ex 3,1-Ex 3,15'],['Prechod cez more','Ex 14,5-Ex 14,31'],['Dávid a Goliáš','1Sam 17,1-1Sam 17,54'],['Daniel v jame levovej','Dan 6,2-Dan 6,29'],['Jonáš a veľká ryba','Jon 1,1-Jon 2,11'],
+['Narodenie Ježiša','Lk 2,1-Lk 2,20'],['Blahoslavenstvá','Mt 5,1-Mt 5,12'],['Utíšenie búrky','Mk 4,35-Mk 4,41'],['Milosrdný Samaritán','Lk 10,25-Lk 10,37'],['Márnotratný syn','Lk 15,11-Lk 15,32'],['Vzkriesenie Lazára','Jn 11,1-Jn 11,44'],['Posledná večera','Lk 22,7-Lk 22,23'],['Ukrižovanie','Lk 23,26-Lk 23,49'],['Prázdny hrob','Jn 20,1-Jn 20,18'],['Cesta do Emauz','Lk 24,13-Lk 24,35'],['Turíce','Sk 2,1-Sk 2,13'],['Obrátenie Pavla','Sk 9,1-Sk 9,19']];
