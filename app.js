@@ -474,7 +474,21 @@ const settings=()=>sub('Nastavenia','me')+`<h4>Čítanie</h4><div class="list">$
   <h4>Obrazy kapitol</h4>${seg('bg',[['all','Všade'],['open','Na začiatku'],['off','Vypnuté']],S.bg)}<p class="empty" style="margin-top:10px">Každá kapitola má vlastný obraz podľa toho, o čom sa v nej píše.</p>
   <h4>Veľkosť písma</h4>${seg('fs',[[18,'Malé'],[22,'Stredné'],[25,'Veľké'],[29,'Najväčšie']],S.fs)}
   <h4>Údaje</h4><div class="list">${row('backup','Záloha a prenos postupu')}</div>`;
-const backup=()=>sub('Záloha','set')+`<p class="empty">Postup je ${cloud}. Na inom zariadení ho obnovíš tak, že tam vložíš text zálohy.</p><textarea id="bk" aria-label="Text zálohy" placeholder="Sem vlož zálohu, ak chceš obnoviť postup"></textarea><div class="seg act"><button data-ex>Vytvoriť zálohu</button><button data-im>Obnoviť</button></div>`;
+const backup=()=>sub('Záloha','set')+`<p class="empty">Postup je ${cloud}. V zálohe je všetko: čo si prečítal, srdiečka, poznámky, záložka aj nastavenia.</p>
+  <button class="go main" data-fsave>Uložiť zálohu do súboru</button><button class="go" data-fload>Obnoviť zo súboru</button><input id="bf" type="file" hidden aria-label="Súbor zálohy">
+  <p class="empty" style="margin-top:14px">Obnova neuberie nič z toho, čo už máš prečítané. Miesto čítania a nastavenia prevezme zo zálohy.</p>
+  <h4>Bez súboru</h4><textarea id="bk" aria-label="Text zálohy" placeholder="Sem vlož text zálohy" style="margin-top:0"></textarea><div class="seg act"><button data-ex>Kopírovať zálohu</button><button data-im>Obnoviť z textu</button></div>`;
+// backup file: Claude's own saving in the artifact, the share sheet on a phone ("Save to Files"), else a normal download
+let saver=null;(async()=>{try{saver=await window.claude?.use('downloads')||null}catch(e){}})();
+async function saveFile(){const name=`biblia-zaloha-${iso()}.json`,text=pack();
+  try{if(saver){await saver.save({filename:name,data:text});return toast('Záloha je uložená')}
+    const f=new File([text],name,{type:'application/json'});let can=false;try{can=navigator.maxTouchPoints>0&&!!navigator.canShare?.({files:[f]})}catch(e){}
+    if(can)try{await navigator.share({files:[f]});return toast('Záloha je hotová')}catch(e){if(e.name==='AbortError')return}
+    const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Záloha sa ukladá do stiahnutých súborov')
+  }catch(e){toast('Súbor sa neuložil, skús kopírovať text')}}
+function restore(text){let o;try{o=JSON.parse(String(text).replace(/^\uFEFF/,''));if(!o||typeof o.read!=='string')throw 0}catch(e){return toast('Toto nie je platná záloha')}
+  o.ts=Date.now()+1;merge(o);save(true);look();open('home');resume();toast('Postup je obnovený')}
+page.addEventListener('change',e=>{if(e.target.id!=='bf')return;const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>2e7)return toast('Toto nie je platná záloha');f.text().then(restore,()=>toast('Súbor sa nedá prečítať'))});
 
 // search ignores diacritics and letter case
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const IDX=[];
@@ -503,7 +517,7 @@ page.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.datas
   else if(d.fs){S.fs=+d.fs;look();redraw();save();open('set')}
   else if(d.th){S.theme=d.th;look();save();open('set')}
   else if('ex'in d){const a=$('#bk');a.value=pack();a.select();navigator.clipboard?.writeText(a.value).then(()=>toast('Záloha je skopírovaná'),()=>toast('Text zálohy si skopíruj ručne'))}
-  else if('im'in d){try{const o=JSON.parse($('#bk').value);if(typeof o.read!=='string')throw 0;o.ts=Date.now()+1;merge(o);save(true);look();open('home');resume();toast('Postup je obnovený')}catch(e){toast('Toto nie je platná záloha')}}};
+  else if('im'in d)restore($('#bk').value);else if('fsave'in d)saveFile();else if('fload'in d)$('#bf').click()};
 document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>open(x.dataset.p));
 // an iPhone home-screen app reports a height without the status bar, which left an empty strip under the tab bar
 function tall(){const r=document.documentElement,on=navigator.standalone===true;r.classList.toggle('alone',on);if(!on||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;const up=innerHeight>=innerWidth,full=up?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width),gap=full-innerHeight;r.style.setProperty('--full',(gap>0&&gap<100?full:innerHeight)+'px')}
