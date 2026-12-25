@@ -41,7 +41,9 @@ sup{color:var(--mut);font-size:12px;line-height:0;font-weight:600;margin-right:5
 #rail button{width:48px;height:48px;display:grid;place-items:center}
 #rail svg{width:30px;height:30px}
 #mark.on{color:var(--heart)}#mark.on svg{fill:currentColor;animation:bump .28s}
-#listen.on{color:var(--acc)}
+#listen{position:relative}#listen.on{color:var(--acc)}#listen.on svg:not(.turn){width:24px;height:24px}
+#rail .turn{position:absolute;inset:0;width:48px;height:48px;transform:rotate(-90deg);stroke-width:2.5}.ringp{stroke-dasharray:1;stroke-dashoffset:1}.ringp.run{animation:fillring linear forwards}
+@keyframes fillring{to{stroke-dashoffset:0}}
 @keyframes bump{50%{transform:scale(1.22)}}
 #who{position:absolute;z-index:2;left:22px;right:72px;bottom:12px;min-height:48px;display:flex;align-items:center;gap:11px;text-align:left}
 .ring{border-radius:50%;display:grid;place-items:center;flex:none;background:conic-gradient(var(--acc) var(--p,0%),var(--line) 0)}
@@ -137,7 +139,7 @@ textarea{width:100%;height:84px;margin:12px 0;background:var(--tile);border-radi
 .pop{position:absolute;left:50%;top:42%;width:112px;height:112px;margin:-56px;color:var(--heart);fill:currentColor;pointer-events:none;z-index:3;animation:pop .75s ease-out forwards}
 @keyframes pop{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.12);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.1);opacity:0}}
 #toast{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 12px);background:var(--fg);color:var(--bg);border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;width:max-content;max-width:86%;text-align:center}
-@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*:not(.ringp){animation-duration:.01s!important;transition:none!important}}
 #lock{position:fixed;inset:0;z-index:9;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:24px;}
 #lock>*{width:100%;max-width:372px;margin-left:auto;margin-right:auto}
 #lock h2{font-size:34px;font-weight:800;letter-spacing:-.03em;margin-bottom:8px}#lock p{color:#98989f;font-size:15px;line-height:1.45;margin-bottom:20px}
@@ -150,7 +152,7 @@ textarea{width:100%;height:84px;margin:12px 0;background:var(--tile);border-radi
   <button id="mark" aria-label="Uložiť"><svg viewBox="0 0 24 24"><path d="M12 20s-8.500-4.900-8.500-11A4.700 4.700 0 0 1 12 6.200 4.700 4.700 0 0 1 20.500 9c0 6.100-8.500 11-8.500 11z"/></svg></button>
   <button id="share" aria-label="Zdieľať"><svg viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></button>
   <button id="pen" aria-label="Zvýrazniť a poznámka"><svg viewBox="0 0 24 24"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500"/></svg></button>
-  <button id="listen" aria-label="Počúvať" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="pl" d="M8 5v14l11-7z"/><path class="pa" hidden d="M8 5v14M16 5v14"/></svg></button>
+  <button id="listen" aria-label="Prehrávať" aria-pressed="false"><svg class="turn" viewBox="0 0 48 48" aria-hidden="true"><circle class="ringp" cx="24" cy="24" r="22" pathLength="1"/></svg><svg viewBox="0 0 24 24"><path class="pl" d="M8 5v14l11-7z"/><path class="pa" hidden d="M8 5v14M16 5v14"/></svg></button>
  </div>
  <button id="who" aria-label="Vybrať kapitolu"><span id="ava" class="ring"><b></b></span><span><span id="where">Načítavam…</span><span id="ref"></span></span></button>
 </div>

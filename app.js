@@ -49,7 +49,7 @@ const listOf=L=>{const o=[];for(const x of L){const l=o.at(-1);if(l&&l.b===x.b&&
 
 /* ---------- state ---------- */
 const KEY='biblia-v1';
-const S={v:0,last:[0,-1],read:'',scrolls:0,sec:0,days:{},mk:{},fs:22,theme:'dark',bg:'all',goal:10,plan:'',plans:{},notes:{},doneOn:'',ts:0,ver:2};
+const S={v:0,last:[0,-1],read:'',scrolls:0,sec:0,days:{},mk:{},fs:22,theme:'dark',bg:'all',goal:10,plan:'',plans:{},notes:{},doneOn:'',auto:'scroll',pace:15,ts:0,ver:2};
 // text fixes removed a few bogus verses, so positions saved by version 1 are shifted
 const GONE=window.GONE||[],shift=g=>g-GONE.filter(x=>x<g).length;
 const isMarked=g=>S.mk[g]>0,marks=()=>Object.keys(S.mk).filter(isMarked).map(Number).sort((a,b)=>S.mk[b]-S.mk[a]);
@@ -68,7 +68,7 @@ function merge(o){
   for(const[id,p]of Object.entries(o.plans||{})){const y=S.plans[id];if(PLANS[id]&&(!y||p.day>y.day||(p.day===y.day&&(+o.ts||0)>S.ts)))S.plans[id]={day:+p.day||0,on:String(p.on||''),at:+p.at||0}}
   for(const[g,x]of Object.entries(o.notes||{}))if(+g>=0&&+g<NV&&(+x.t||0)>(S.notes[g]?.t||0))S.notes[g]={c:+x.c||0,n:String(x.n||'').slice(0,2000),t:+x.t}; // empty note = removed
   if(o.doneOn>S.doneOn)S.doneOn=String(o.doneOn);
-  if((+o.ts||0)>S.ts){if('plan'in o)S.plan=PLANS[o.plan]?o.plan:'';const ok={fs:x=>x>=16&&x<=30,goal:x=>x>=1&&x<=240,theme:x=>['dark','light','auto'].includes(x),bg:x=>['all','open','off'].includes(x)};for(const k in ok)if(ok[k](o[k]))S[k]=o[k];
+  if((+o.ts||0)>S.ts){if('plan'in o)S.plan=PLANS[o.plan]?o.plan:'';const ok={fs:x=>x>=16&&x<=30,goal:x=>x>=1&&x<=240,theme:x=>['dark','light','auto'].includes(x),bg:x=>['all','open','off'].includes(x),auto:x=>['scroll','voice'].includes(x),pace:x=>x>=5&&x<=40,hint:x=>x===1};for(const k in ok)if(ok[k](o[k]))S[k]=o[k];
     const v=f(+o.v);if(v>=0&&v<NV)S.v=v;if(Array.isArray(o.last))S.last=o.last.map(g=>g>=0&&g<NV?f(g):-1);S.ts=Math.min(+o.ts,Date.now()+864e5);return true}}
 try{merge(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 let ref=null,timer=0,dirty=false,busy=false,cloud='len v tomto zariadení',pulled=0;
@@ -163,8 +163,8 @@ function turn(to,ms=300){to=clamp(to);if(to!==pos){pos=to;S.scrolls++;day().n++;
   shiftTo(pos,still.matches?0:ms);clearTimeout(rest);rest=setTimeout(settle,(still.matches?0:ms)+40)}
 function settle(){if(finger)return;const moved=settled!==pos;settled=pos;
   if(Math.abs(pos-origin)>40){origin=pos;for(const[i,el]of live)place(el,i);shiftTo(pos,0)}
-  if(doneDue)putDone();render();if(moved&&speaking)speak();backdrop();kick()}
-pad.addEventListener('touchstart',e=>{if(e.touches.length>1){release();return}const t=e.touches[0],p=shown(),x=e.target.closest?.('.txt');clearTimeout(rest);finger=true;shiftTo(p,0);
+  if(doneDue)putDone();render();if(speaking&&(moved||(!autoT&&!utter)))play();backdrop();kick()}
+pad.addEventListener('touchstart',e=>{if(e.touches.length>1){release();return}const t=e.touches[0],p=shown(),x=e.target.closest?.('.txt');clearTimeout(rest);finger=true;if(autoT){clearTimeout(autoT);autoT=0;ringOf(0)}shiftTo(p,0);
   drag={p,y:t.clientY,x:t.clientX,mode:'',log:[[e.timeStamp,t.clientY]],in:x&&x.scrollHeight>x.clientHeight+1?x:null,top:x?x.scrollTop:0};
   const v=e.target.closest?.('p[data-g]');clearTimeout(hold);if(v)hold=setTimeout(()=>{if(drag&&!drag.mode){drag.mode='none';noteSheet(+v.dataset.g)}},480)},{passive:true});
 pad.addEventListener('touchmove',e=>{e.preventDefault();if(!drag)return;const t=e.touches[0],dy=drag.y-t.clientY,dx=drag.x-t.clientX;
@@ -198,7 +198,7 @@ setInterval(()=>{const now=Date.now(),dt=now-tick;tick=now;
   // a verse counts only after its card was on screen long enough to be read
   if(!spec&&!credited&&now-since>=Math.max(2000,CARDS[cur].len*25)){credited=true;let n=0;const b=BOOKS[CARDS[cur].b],was=b.read,had=nRead;for(const x of CARDS[cur].i)if(x.end)n+=setRead(x.g);day().c+=n;day().v=(day().v||0)+nRead-had;save();header();if(was<b.len&&b.read===b.len)toast(nRead===NV?'Prečítal si celú Bibliu':`Dočítaná kniha: ${b.name}`)}},1000);
 addEventListener('pointerdown',()=>touched=Date.now(),{passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(dirty)save(true)}else{kick();if(ref&&Date.now()-pulled>30000)pull().catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();if(dirty)save(true)}else{kick();if(ref&&Date.now()-pulled>30000)pull().catch(()=>{})}});
 addEventListener('pagehide',()=>dirty&&save(true));
 
 const part=b=>100*b.read/b.len,sumPart=t=>{let r=0,l=0;for(const b of BOOKS)if(t===undefined||b.t===t){r+=b.read;l+=b.len}return 100*r/l};
@@ -220,18 +220,40 @@ $('#who').onclick=()=>{hush();const el=$('#sheet'),b=CARDS[cur].b,P=PLANS[S.plan
     <div class="list">${P&&mode!=='plan'?`<button data-a="plan"><span>Vrátiť sa k plánu</span><em>${esc(P.name)}</em></button>`:''}<button data-a="pick"><span>${P?'Zmeniť plán čítania':'Vybrať plán čítania'}</span>${P&&mode==='plan'?`<em>${esc(P.name)}</em>`:''}</button></div><button class="go" data-a="x">Zavrieť</button></div>`;
   el.hidden=false;el.onclick=e=>{const a=e.target===el?'x':e.target.closest('button')?.dataset.a;if(!a)return;el.hidden=true;el.innerHTML='';if(a==='ch')open('toc',b);else if(a==='all')open('toc');else if(a==='plan')goPlan();else if(a==='pick')open('plans');else kick()}};
 
-// listening with the phone's own Slovak voice; moves on by itself
-let speaking=false,utter=null;
+// automatic play: cards move on by themselves at reading speed, or with the phone's own Slovak voice
+let speaking=false,utter=null,autoT=0,watch=0,lock=null;
 // some browsers (Brave) only pretend to have a voice; that must never stop the app
 const synth=(()=>{try{const s=window.speechSynthesis;return s&&typeof s.speak==='function'&&typeof s.getVoices==='function'&&typeof SpeechSynthesisUtterance==='function'?s:null}catch(e){return null}})();
 const voices=()=>{try{return[...(synth?.getVoices()||[])]}catch(e){return[]}},quiet=()=>{try{synth?.cancel()}catch(e){}};voices();
-function hush(){speaking=false;utter=null;quiet();const b=$('#listen');b.classList.remove('on');b.setAttribute('aria-pressed',false);b.querySelector('.pl').removeAttribute('hidden');b.querySelector('.pa').setAttribute('hidden','')}
-function speak(){const v=voices().filter(x=>/^sk/i.test(x.lang)),u=new SpeechSynthesisUtterance(spec==='intro'?BOOKS[DECK[pos].b].name+'. '+window.INTRO[DECK[pos].b][2]:CARDS[cur].i.map(x=>x.t.replace(/\n/g,' ')).join(' ')),at=pos;
-  utter=null;quiet();if(v.length)u.voice=v.find(x=>x.localService)||v[0];u.lang='sk-SK';u.rate=.95;utter=u;
-  u.onend=()=>{if(utter!==u||!speaking)return;if(at===pos&&pos<last())step(1)};
-  u.onerror=e=>{if(utter===u&&!/cancel|interrupt/.test(e.error||'')){hush();toast('Čítanie nahlas tu nefunguje')}};try{synth.speak(u)}catch(e){hush();toast('Čítanie nahlas tu nefunguje')}}
-$('#listen').onclick=()=>{if(speaking)return hush();if(!synth)return toast('Čítanie nahlas tu nefunguje');const vs=voices();if(vs.length&&!vs.some(x=>/^sk/i.test(x.lang)))return toast('V telefóne chýba slovenský hlas');
-  speaking=true;const b=$('#listen');b.classList.add('on');b.setAttribute('aria-pressed',true);b.querySelector('.pl').setAttribute('hidden','');b.querySelector('.pa').removeAttribute('hidden');speak()};
+const isSk=v=>/^sk/i.test(v.lang||'');
+function hush(){if(!speaking&&!utter)return;speaking=false;utter=null;clearTimeout(autoT);clearTimeout(watch);autoT=0;quiet();lock?.release?.().catch(()=>{});lock=null;button(false)}
+function button(on){const b=$('#listen');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Zastaviť':'Prehrávať');b.querySelector('.pl').toggleAttribute('hidden',on);b.querySelector('.pa').toggleAttribute('hidden',!on);ringOf(0)}
+function ringOf(ms){const c=$('#listen .ringp'),n=c.cloneNode();n.style.animationDuration=ms+'ms';n.classList.toggle('run',ms>0);c.replaceWith(n)}
+const wordsNow=()=>spec==='intro'?BOOKS[DECK[pos].b].name+'. '+window.INTRO[DECK[pos].b][2]:CARDS[cur].i.map(x=>x.t.replace(/\n/g,' ')).join(' ');
+// plays the current card, then turns to the next one
+function play(){if(!speaking)return;clearTimeout(autoT);clearTimeout(watch);autoT=0;if(spec==='done'||pos>=last())return hush();if(S.auto==='voice')speak();else glide()}
+function glide(){const ms=Math.max(2600,wordsNow().length/S.pace*1000+700);ringOf(ms);autoT=setTimeout(()=>{autoT=0;if(speaking&&!finger)step(1)},ms)}
+function speak(){const text=wordsNow(),at=pos,v=voices().filter(isSk),u=new SpeechSynthesisUtterance(text);let begun=0;
+  if(v.length)u.voice=v.find(x=>x.localService)||v[0];u.lang='sk-SK';u.rate=S.pace<13?.85:S.pace>17?1.15:1;utter=u;
+  // without a working voice the cards at least keep moving
+  const fail=()=>{if(utter!==u||!speaking)return;utter=null;clearTimeout(watch);quiet();toast('Hlas sa nespustil, karty len posúvam');glide()};
+  u.onstart=()=>{begun=Date.now();clearTimeout(watch)};
+  u.onend=()=>{if(utter!==u||!speaking)return;if(!begun||(text.length>40&&Date.now()-begun<400))return fail();clearTimeout(watch);utter=null;if(at===pos)autoT=setTimeout(()=>{autoT=0;if(speaking&&!finger)step(1)},250)};
+  u.onerror=e=>{if(!/cancel|interrupt/.test(e.error||''))fail()};
+  const say=()=>{if(utter!==u)return;try{synth.speak(u);if(synth.paused)synth.resume?.()}catch(e){fail()}};
+  watch=setTimeout(()=>{if(!begun)fail()},4000);
+  // iOS drops speech that follows cancel() at once, and the first one must start right in the tap
+  if(synth.speaking||synth.pending){quiet();setTimeout(say,150)}else say()}
+// says one sentence right in the tap and reports what the phone did
+function sample(){if(!synth)return toast('Tento prehliadač čítať nahlas nevie');const v=voices();if(v.length&&!v.some(isSk))return toast('V telefóne chýba slovenský hlas');
+  const u=new SpeechSynthesisUtterance('Na počiatku stvoril Boh nebo a zem.');let ok=0;if(v.length)u.voice=v.find(x=>isSk(x)&&x.localService)||v.find(isSk);u.lang='sk-SK';window.sampleVoice=u;
+  u.onstart=()=>{ok=1;toast('Hlas hovorí. Nepočuješ ho? Vypni tichý režim.')};u.onerror=e=>toast('Hlas sa nespustil: '+(e.error||'neznáma chyba'));
+  const say=()=>{try{synth.speak(u)}catch(e){toast('Hlas sa nespustil')}};if(synth.speaking||synth.pending){quiet();setTimeout(say,150)}else say();setTimeout(()=>{if(!ok)toast('Telefón hlas nespustil')},3500)}
+$('#listen').onclick=()=>{if(speaking)return hush();
+  if(S.auto==='voice'&&(!synth||(voices().length&&!voices().some(isSk)))){toast(synth?'V telefóne chýba slovenský hlas, karty len posúvam':'Čítanie nahlas tu nefunguje, karty len posúvam');S.auto='scroll';save()}
+  speaking=true;button(true);if(S.auto!=='voice'&&!S.hint){S.hint=1;toast('Karty sa posúvajú samy. Hlas zapneš v Nastaveniach.')}
+  try{navigator.wakeLock?.request('screen').then(l=>{speaking?lock=l:l.release()},()=>{})}catch(e){}
+  play()};
 
 // share sheet with a picture of the verse
 function picture(k){const W=1080,HH=1350,c=document.createElement('canvas');c.width=W;c.height=HH;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,W,HH);
@@ -305,7 +327,7 @@ function me(){const p=sumPart(),d=S.days[iso()]||{c:0,s:0,n:0},rc=p/100*TOTAL,cs
   <h4>Celá Biblia</h4>${[0,1].map(t=>`<div class="br"><span>${t?'Nový':'Starý'} zákon</span><span>${pct(sumPart(t))}</span></div><div class="bar"><i style="width:${sumPart(t)}%"></i></div>`).join('')}
   <div class="br"><span>Čas čítania spolu</span><span>${dur(S.sec)}</span></div>`}
 const seg=(k,o,v)=>`<div class="seg">${o.map(([a,l])=>`<button class="${a===v?'on':''}" aria-pressed="${a===v}" data-${k}="${a}">${l}</button>`).join('')}</div>`;
-const settings=()=>sub('Nastavenia','me')+`<h4>Čítanie</h4><div class="list">${row('plans','Plán čítania',S.plan?esc(PLANS[S.plan].name):'Voľné čítanie')}</div><h4>Denný cieľ</h4>${seg('goal',[[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min']],S.goal)}<h4>Vzhľad</h4>${seg('th',[['dark','Tmavý'],['light','Svetlý'],['auto','Podľa telefónu']],S.theme)}
+const settings=()=>sub('Nastavenia','me')+`<h4>Čítanie</h4><div class="list">${row('plans','Plán čítania',S.plan?esc(PLANS[S.plan].name):'Voľné čítanie')}</div><h4>Denný cieľ</h4>${seg('goal',[[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min']],S.goal)}<h4>Prehrávanie</h4>${seg('auto',[['scroll','Len posúvať'],['voice','Čítať nahlas']],S.auto)}<div style="margin-top:8px">${seg('pace',[[11,'Pomaly'],[15,'Normálne'],[20,'Rýchlo']],S.pace)}</div><p class="empty" style="margin-top:10px">${S.auto==='voice'?'Karty číta hlas telefónu. Ak nič nepočuješ, vypni tichý režim a pridaj hlasitosť.':'Tlačidlo prehrávania posúva karty samo podľa dĺžky textu.'}</p><h4>Vzhľad</h4>${seg('th',[['dark','Tmavý'],['light','Svetlý'],['auto','Podľa telefónu']],S.theme)}
   <h4>Obrazy kapitol</h4>${seg('bg',[['all','Všade'],['open','Na začiatku'],['off','Vypnuté']],S.bg)}<p class="empty" style="margin-top:10px">Každá kapitola má vlastný obraz podľa toho, o čom sa v nej píše.</p>
   <h4>Veľkosť písma</h4>${seg('fs',[[18,'Malé'],[22,'Stredné'],[25,'Veľké'],[29,'Najväčšie']],S.fs)}
   <h4>Údaje</h4><div class="list">${row('backup','Záloha a prenos postupu')}</div>`;
@@ -331,6 +353,8 @@ page.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.datas
   else if('start'in d||'today'in d){open('home');if(S.plan&&(mode!=='plan'||'today'in d))goPlan()}
   else if('g'in d){open('home');go(cardOf(+d.g));save()}
   else if(d.bg){S.bg=d.bg;save();redraw();open('set')}
+  else if(d.auto){S.auto=d.auto;if(d.auto==='voice')sample();else quiet();save();open('set')}
+  else if(d.pace){S.pace=+d.pace;save();open('set')}
   else if(d.goal){S.goal=+d.goal;save();open('set')}
   else if(d.fs){S.fs=+d.fs;look();redraw();save();open('set')}
   else if(d.th){S.theme=d.th;look();save();open('set')}
