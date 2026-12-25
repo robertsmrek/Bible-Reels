@@ -2,7 +2,7 @@
 /* Unlocks the text on this device once, then starts the app. Works offline after the first visit. */
 (async()=>{const K='biblia-kluc',N=600000,$=s=>document.querySelector(s);
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const say=t=>{$('#where').textContent=t};
+const say=t=>{document.documentElement.classList.remove('boot');$('#rail').hidden=true;$('#where').textContent=t};
 if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller,t0=Date.now();
   // a new version found right after opening is used at once
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&Date.now()-t0<8000)location.reload()});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}navigator.storage?.persist?.().catch(()=>{});

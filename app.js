@@ -1,6 +1,6 @@
 'use strict';
-addEventListener('error',e=>{if(!document.querySelector('.card')&&!document.querySelector('#lock')){const w=document.querySelector('#where');w.closest('button').hidden=false;w.textContent='Appka sa nespustila';document.querySelector('#ref').textContent=String(e.message||'').slice(0,90)}});
-if(!window.BIBLE){document.querySelector('#where').textContent='Text sa nenačítal';document.querySelector('#ref').textContent='Skontroluj pripojenie a otvor appku znova';throw Error('data.js')}
+addEventListener('error',e=>{if(!document.querySelector('.card')&&!document.querySelector('#lock')){document.documentElement.classList.remove('boot');const w=document.querySelector('#where');w.closest('button').hidden=false;w.textContent='Appka sa nespustila';document.querySelector('#ref').textContent=String(e.message||'').slice(0,90)}});
+if(!window.BIBLE){document.documentElement.classList.remove('boot');document.querySelector('#where').textContent='Text sa nenačítal';document.querySelector('#ref').textContent='Skontroluj pripojenie a otvor appku znova';throw Error('data.js')}
 const B=window.BIBLE,$=s=>document.querySelector(s),feed=$('#feed'),space=$('#space'),page=$('#page');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const nf=n=>n.toLocaleString('sk-SK');
@@ -68,8 +68,8 @@ function merge(o){
   for(const[id,p]of Object.entries(o.plans||{})){const y=S.plans[id];if(PLANS[id]&&(!y||p.day>y.day||(p.day===y.day&&(+o.ts||0)>S.ts)))S.plans[id]={day:+p.day||0,on:String(p.on||''),at:+p.at||0}}
   for(const[g,x]of Object.entries(o.notes||{}))if(+g>=0&&+g<NV&&(+x.t||0)>(S.notes[g]?.t||0))S.notes[g]={c:+x.c||0,n:String(x.n||'').slice(0,2000),t:+x.t}; // empty note = removed
   if(o.doneOn>S.doneOn)S.doneOn=String(o.doneOn);
-  if((+o.ts||0)>S.ts){if('plan'in o)S.plan=PLANS[o.plan]?o.plan:'';for(const k of['fs','theme','goal','bg'])if(o[k])S[k]=o[k];
-    const v=f(+o.v);if(v>=0&&v<NV)S.v=v;if(Array.isArray(o.last))S.last=o.last.map(g=>g>=0&&g<NV?f(g):-1);S.ts=+o.ts;return true}}
+  if((+o.ts||0)>S.ts){if('plan'in o)S.plan=PLANS[o.plan]?o.plan:'';const ok={fs:x=>x>=16&&x<=30,goal:x=>x>=1&&x<=240,theme:x=>['dark','light','auto'].includes(x),bg:x=>['all','open','off'].includes(x)};for(const k in ok)if(ok[k](o[k]))S[k]=o[k];
+    const v=f(+o.v);if(v>=0&&v<NV)S.v=v;if(Array.isArray(o.last))S.last=o.last.map(g=>g>=0&&g<NV?f(g):-1);S.ts=Math.min(+o.ts,Date.now()+864e5);return true}}
 try{merge(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 let ref=null,timer=0,dirty=false,busy=false,cloud='len v tomto zariadení',pulled=0;
 const pack=()=>JSON.stringify({...S,sec:Math.round(S.sec),read:enc()});
@@ -316,9 +316,9 @@ const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();co
 const index=n=>{while(IDX.length<Math.min(n,NV))IDX.push(norm(VERSES[IDX.length].t).replace(/\n/g,' '))};
 setTimeout(function warm(){index(IDX.length+1200);if(IDX.length<NV)setTimeout(warm,60)},2500);
 
-function find(q){const n=norm(q),m=n.match(/^(\d?)\.?\s*([a-z][a-z ]*?)\.?\s*(\d+)?(?:\s*[,.:]\s*(\d+))?$/);let h='',hits=0;
+function find(q){const n=norm(q),m=n.match(/^(\d?)\.?\s*([a-z][a-z ]*?)\.?\s*(\d+)?(?:\s*[,.:\s]\s*(\d+))?$/);let h='',hits=0;
   if(m){const key=m[1]+m[2].replace(/ /g,''),b=BOOKS.find(b=>norm(b.ab)===key)||(key.length>2&&BOOKS.find(b=>norm(b.name).replace(/[. ]/g,'').startsWith(key)));
-    if(b){const c=b.ch[(+m[3]||1)-1];if(c){let g=c.v0;if(m[4])while(g<c.v1-1&&parseInt(VERSES[g+1].n)<=+m[4])g++;h+=`<button class="hit" data-g="${g}"><b>${esc(b.name)} ${VERSES[g].c+1},${esc(VERSES[g].n)}</b><span>${esc(VERSES[g].t)}</span></button>`}}}
+    if(b){const c=b.ch[(+m[3]||1)-1];if(c){let g=c.v0;if(m[4])while(g<c.v1-1&&parseInt(VERSES[g+1].n)<=+m[4])g++;h+=`<button class="hit" data-g="${g}"><b>${esc(b.name)} ${VERSES[g].c+1},${esc(VERSES[g].n)}</b><span>${esc(VERSES[g].t)}</span></button>`}else return`<p class="empty" style="margin-top:24px">${esc(b.name)} má len ${b.ch.length} ${word(b.ch.length,'kapitolu','kapitoly','kapitol')}.</p>`}}
   index(NV);let list='';const ws=n.split(/\s+/),exact=IDX.some(t=>t.includes(n)),key=exact?n:ws.reduce((a,b)=>b.length>a.length?b:a);
   for(let g=0;g<NV;g++){const at=IDX[g].indexOf(key);if(at<0||(!exact&&!ws.every(w=>IDX[g].includes(w))))continue;if(++hits>60)continue;const v=VERSES[g],a=Math.max(0,at-50);
     list+=`<button class="hit" data-g="${g}"><b>${esc(BOOKS[v.b].name)} ${v.c+1},${esc(v.n)}</b><span>${a?'…':''}${esc(v.t.slice(a,at))}<mark>${esc(v.t.slice(at,at+key.length))}</mark>${esc(v.t.slice(at+key.length))}</span></button>`}
@@ -339,8 +339,8 @@ page.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.datas
 document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>open(x.dataset.p));
 // an iPhone home-screen app reports a height without the status bar, which left an empty strip under the tab bar
 function tall(){const r=document.documentElement,on=navigator.standalone===true;r.classList.toggle('alone',on);if(!on||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;const up=innerHeight>=innerWidth,full=up?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width),gap=full-innerHeight;r.style.setProperty('--full',(gap>0&&gap<100?full:innerHeight)+'px')}
-tall();addEventListener('resize',tall);addEventListener('orientationchange',()=>setTimeout(tall,300));
+tall();addEventListener('resize',tall);addEventListener('focusout',()=>setTimeout(()=>{if(!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)){scrollTo(0,0);tall()}},60));addEventListener('orientationchange',()=>setTimeout(tall,300));
 const mq=matchMedia('(prefers-color-scheme:light)');mq.addEventListener?.('change',()=>look());
 function look(){const r=document.documentElement;r.style.setProperty('--fs',S.fs+'px');const l=S.theme==='light'||(S.theme==='auto'&&mq.matches);r.dataset.theme=l?'light':'dark';if(ART.light!==l){ART.light=l;redraw()}}
-started=true;look();open('home');resume();
+document.documentElement.classList.remove('boot');started=true;look();open('home');resume();
 if(pos<0)setTimeout(resized,300);
