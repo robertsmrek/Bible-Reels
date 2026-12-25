@@ -1,4 +1,5 @@
 'use strict';
+addEventListener('error',e=>{if(!document.querySelector('.card')&&!document.querySelector('#lock')){const w=document.querySelector('#where');w.closest('button').hidden=false;w.textContent='Appka sa nespustila';document.querySelector('#ref').textContent=String(e.message||'').slice(0,90)}});
 if(!window.BIBLE){document.querySelector('#where').textContent='Text sa nenačítal';document.querySelector('#ref').textContent='Skontroluj pripojenie a otvor appku znova';throw Error('data.js')}
 const B=window.BIBLE,$=s=>document.querySelector(s),feed=$('#feed'),space=$('#space'),page=$('#page');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -114,7 +115,7 @@ function doneHtml(){const d=S.days[iso()]||{s:0,v:0},n=streak(),sum=`<dl><dt>Dne
 // pictures are drawn after the text is on screen, one per frame, so neither start nor swiping waits for them
 const fresh=[];function develop(){const el=fresh.shift();if(el?.isConnected){el._paint(el._t);el.classList.add('seen')}if(fresh.length)requestAnimationFrame(develop)}
 // picture of a chapter; the seed is fixed, so a chapter always has the same one
-function paint(c,b,ch,w,h,z){c.width=Math.round(w*z);c.height=Math.round(h*z);const x=c.getContext('2d'),d=ART.scene(parseInt(BOOKS[b].art[ch],16),b*1009+ch*31+7,w,h);x.scale(z,z);return t=>d(x,t)}
+function paint(c,b,ch,w,h,z){c.width=Math.round(w*z);c.height=Math.round(h*z);const x=c.getContext('2d');if(!x)return()=>{};const d=ART.scene(parseInt(BOOKS[b].art[ch],16),b*1009+ch*31+7,w,h);x.scale(z,z);return t=>{try{d(x,t)}catch(e){slow=99}}}
 const drop=el=>{const c=el.querySelector('canvas');if(c)c.width=c.height=0;el.remove()}; // iOS frees canvas memory only this way
 // faint copy of the picture behind the other cards of the chapter; a plain card background moves with the card and is cheap to scroll
 const SKY=new Map();
@@ -125,7 +126,7 @@ function skyOf(b,c){const key=`${b}/${c}/${H}/${ART.light}`;if(SKY.has(key))retu
   SKY.set(key,url);if(SKY.size>6)SKY.delete(SKY.keys().next().value);return url}
 let skyT=0;
 function backdrop(){clearTimeout(skyT);if(S.bg!=='all')return;skyT=setTimeout(function next(){if(finger)return;
-  for(const[p,el]of live)if(isText(p)&&!el._paint&&!el._sky){el._sky=1;const k=CARDS[DECK[p]];el.style.backgroundImage=skyOf(k.b,k.c);skyT=setTimeout(next,16);return}},200)}
+  for(const[p,el]of live)if(isText(p)&&!el._paint&&!el._sky){el._sky=1;const k=CARDS[DECK[p]];try{el.style.backgroundImage=skyOf(k.b,k.c)}catch(e){}skyT=setTimeout(next,16);return}},200)}
 let finger=false;const still=matchMedia('(prefers-reduced-motion:reduce)');let raf=0,lastF=0,slow=0;
 function kick(){if(!raf){lastF=0;raf=requestAnimationFrame(frame)}}
 function frame(ts){raf=0;const el=live.get(pos);if(!el?.classList.contains('seen')||finger||pos!==settled||tab!=='home'||document.hidden||!$('#sheet').hidden||still.matches||slow>12||el._t>90)return;
@@ -181,7 +182,8 @@ pad.addEventListener('touchend',release);pad.addEventListener('touchcancel',()=>
 // mouse wheel and trackpad: one card for one push, however long its inertia lasts
 let wheelAt=0,wheelLock=0,wheelLast=0;
 pad.addEventListener('wheel',e=>{e.preventDefault();const n=Date.now(),d=Math.abs(e.deltaY),fresh=n-wheelAt>140||d>wheelLast*1.6+8;wheelAt=n;wheelLast=d;if(d<4||n<wheelLock||!fresh)return;wheelLock=n+380;turn(pos+Math.sign(e.deltaY))},{passive:false});
-new ResizeObserver(()=>{if(feed.clientHeight&&feed.clientHeight!==H)pos<0?resume():redraw()}).observe(feed);
+const resized=()=>{if(started&&feed.clientHeight&&feed.clientHeight!==H)pos<0?resume():redraw()};let started=false;
+if(window.ResizeObserver)new ResizeObserver(resized).observe(feed);else addEventListener('resize',resized);
 const step=d=>turn(pos+d);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)return $('#sheet [data-a=x]').click();if(tab!=='home'||!$('#sheet').hidden)return;if(e.key==='ArrowDown'||e.key==='PageDown'||(e.key===' '&&e.target===document.body)){e.preventDefault();step(1)}if(e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();step(-1)}});
 
@@ -218,13 +220,16 @@ function after(a){if(a==='more')step(1);if(a==='plans')open('plans');if(a==='ahe
 $('#who').onclick=()=>open('toc',CARDS[cur].b);
 
 // listening with the phone's own Slovak voice; moves on by itself
-let speaking=false,utter=null;const synth=window.speechSynthesis;synth?.getVoices();
-function hush(){speaking=false;utter=null;synth?.cancel();const b=$('#listen');b.classList.remove('on');b.setAttribute('aria-pressed',false);b.querySelector('.pl').removeAttribute('hidden');b.querySelector('.pa').setAttribute('hidden','')}
-function speak(){const v=synth.getVoices().filter(x=>/^sk/i.test(x.lang)),u=new SpeechSynthesisUtterance(spec==='intro'?BOOKS[DECK[pos].b].name+'. '+window.INTRO[DECK[pos].b][2]:CARDS[cur].i.map(x=>x.t.replace(/\n/g,' ')).join(' ')),at=pos;
-  utter=null;synth.cancel();if(v.length)u.voice=v.find(x=>x.localService)||v[0];u.lang='sk-SK';u.rate=.95;utter=u;
+let speaking=false,utter=null;
+// some browsers (Brave) only pretend to have a voice; that must never stop the app
+const synth=(()=>{try{const s=window.speechSynthesis;return s&&typeof s.speak==='function'&&typeof s.getVoices==='function'&&typeof SpeechSynthesisUtterance==='function'?s:null}catch(e){return null}})();
+const voices=()=>{try{return[...(synth?.getVoices()||[])]}catch(e){return[]}},quiet=()=>{try{synth?.cancel()}catch(e){}};voices();
+function hush(){speaking=false;utter=null;quiet();const b=$('#listen');b.classList.remove('on');b.setAttribute('aria-pressed',false);b.querySelector('.pl').removeAttribute('hidden');b.querySelector('.pa').setAttribute('hidden','')}
+function speak(){const v=voices().filter(x=>/^sk/i.test(x.lang)),u=new SpeechSynthesisUtterance(spec==='intro'?BOOKS[DECK[pos].b].name+'. '+window.INTRO[DECK[pos].b][2]:CARDS[cur].i.map(x=>x.t.replace(/\n/g,' ')).join(' ')),at=pos;
+  utter=null;quiet();if(v.length)u.voice=v.find(x=>x.localService)||v[0];u.lang='sk-SK';u.rate=.95;utter=u;
   u.onend=()=>{if(utter!==u||!speaking)return;if(at===pos&&pos<last())step(1)};
-  u.onerror=e=>{if(utter===u&&!/cancel|interrupt/.test(e.error||'')){hush();toast('Čítanie nahlas tu nefunguje')}};synth.speak(u)}
-$('#listen').onclick=()=>{if(speaking)return hush();if(!synth)return toast('Čítanie nahlas tu nefunguje');const vs=synth.getVoices();if(vs.length&&!vs.some(x=>/^sk/i.test(x.lang)))return toast('V telefóne chýba slovenský hlas');
+  u.onerror=e=>{if(utter===u&&!/cancel|interrupt/.test(e.error||'')){hush();toast('Čítanie nahlas tu nefunguje')}};try{synth.speak(u)}catch(e){hush();toast('Čítanie nahlas tu nefunguje')}}
+$('#listen').onclick=()=>{if(speaking)return hush();if(!synth)return toast('Čítanie nahlas tu nefunguje');const vs=voices();if(vs.length&&!vs.some(x=>/^sk/i.test(x.lang)))return toast('V telefóne chýba slovenský hlas');
   speaking=true;const b=$('#listen');b.classList.add('on');b.setAttribute('aria-pressed',true);b.querySelector('.pl').setAttribute('hidden','');b.querySelector('.pa').removeAttribute('hidden');speak()};
 
 // share sheet with a picture of the verse
@@ -324,4 +329,5 @@ page.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.datas
 document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>open(x.dataset.p));
 const mq=matchMedia('(prefers-color-scheme:light)');mq.addEventListener?.('change',()=>look());
 function look(){const r=document.documentElement;r.style.setProperty('--fs',S.fs+'px');const l=S.theme==='light'||(S.theme==='auto'&&mq.matches);r.dataset.theme=l?'light':'dark';if(ART.light!==l){ART.light=l;redraw()}}
-look();open('home');resume();
+started=true;look();open('home');resume();
+if(pos<0)setTimeout(resized,300);

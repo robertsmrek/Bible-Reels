@@ -3,7 +3,9 @@
 (async()=>{const K='biblia-kluc',N=600000,$=s=>document.querySelector(s);
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const say=t=>{$('#where').textContent=t};
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller,t0=Date.now();
+  // a new version found right after opening is used at once
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&Date.now()-t0<8000)location.reload()});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}navigator.storage?.persist?.().catch(()=>{});
 let box;try{const r=await fetch('data.enc');if(!r.ok)throw 0;box=new Uint8Array(await r.arrayBuffer())}catch(e){return say('Text sa nenačítal, skontroluj pripojenie')}
 const salt=box.slice(0,16),iv=box.slice(16,28),body=box.slice(28);
 const open=async raw=>{const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']),z=await crypto.subtle.decrypt({name:'AES-GCM',iv},k,body);return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text()};
