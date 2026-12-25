@@ -237,7 +237,9 @@ function speak(){const text=wordsNow(),at=pos,v=voices().filter(isSk),u=new Spee
   if(v.length)u.voice=v.find(x=>x.localService)||v[0];u.lang='sk-SK';u.rate=S.pace<13?.85:S.pace>17?1.15:1;utter=u;
   // without a working voice the cards at least keep moving
   const fail=()=>{if(utter!==u||!speaking)return;utter=null;clearTimeout(watch);quiet();toast('Hlas sa nespustil, karty len posúvam');glide()};
-  u.onstart=()=>{begun=Date.now();clearTimeout(watch)};
+  u.onstart=()=>{begun=Date.now();clearTimeout(watch);
+    // iOS sometimes never reports the end; move on after a generous time
+    watch=setTimeout(()=>{if(utter===u&&speaking&&at===pos){utter=null;quiet();if(!finger)step(1)}},text.length*130+6000)};
   u.onend=()=>{if(utter!==u||!speaking)return;if(!begun||(text.length>40&&Date.now()-begun<400))return fail();clearTimeout(watch);utter=null;if(at===pos)autoT=setTimeout(()=>{autoT=0;if(speaking&&!finger)step(1)},250)};
   u.onerror=e=>{if(!/cancel|interrupt/.test(e.error||''))fail()};
   const say=()=>{if(utter!==u)return;try{synth.speak(u);if(synth.paused)synth.resume?.()}catch(e){fail()}};
