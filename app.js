@@ -102,7 +102,7 @@ function make(p){const x=DECK[p],i=textAt(p),k=CARDS[i],bk=BOOKS[k.b],el=documen
   el.innerHTML=`<div class="txt">${h}</div>`;
   if(open&&S.bg!=='off'){el.classList.add('open');const c=document.createElement('canvas');c.className='art';c.setAttribute('aria-hidden','true');el.prepend(c);el._t=0;el._paint=paint(c,k.b,k.c,feed.clientWidth,H,Math.min(2,devicePixelRatio||1));fresh.push(el);if(fresh.length===1)setTimeout(develop,30)}
   return el}
-const mins=len=>{const m=Math.max(1,Math.round(len/15/60));return m<60?m+' min':`${Math.floor(m/60)} h${m%60?' '+m%60+' min':''}`};
+const mins=len=>{const m=Math.max(1,Math.round(len/15/60));return m<60?m+' min':(Math.round(m/30)/2).toLocaleString('sk-SK')+' h'};
 function introHtml(b){const[a,w,t]=window.INTRO?.[b]||['','',''],k=BOOKS[b];
   return`<h2>${esc(k.name)}</h2><p>${nb(esc(t))}</p><dl><dt>Autor</dt><dd>${nb(esc(a))}</dd><dt>Vznik</dt><dd>${esc(w)}</dd><dt>Dĺžka</dt><dd>${k.ch.length} ${word(k.ch.length,'kapitola','kapitoly','kapitol')}, asi ${mins(k.len)}</dd></dl>`}
 const unread=()=>DECK.filter(x=>typeof x==='number'&&CARDS[x].i.some(v=>v.end&&!R[v.g]));
@@ -207,9 +207,7 @@ function header(){if(cur<0)return;const k=CARDS[cur],b=BOOKS[k.b],c=b.ch[k.c],on
   const T=mode==='plan'?DECK.filter(x=>typeof x==='number'):0;
   $('#where').textContent=`${b.name} ${k.c+1}`;$('#ref').textContent=T?`Strana ${T.indexOf(cur)+1} z ${T.length}, deň ${planDay+1} z ${PLANS[S.plan].days}`:`Strana ${cur-c.c0+1} z ${c.c1-c.c0}, Biblia ${pct(sumPart())}`;
   $('#ava b').textContent=b.ab;$('#ava').style.setProperty('--p',part(b)+'%');$('#rail').hidden=$('#who').hidden=!!spec;
-  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',mode==='plan'?x.dataset.t==='2':+x.dataset.t===b.t));
   $('#mark').classList.toggle('on',on);$('#mark').setAttribute('aria-pressed',on)}
-document.querySelectorAll('#tabs button').forEach(x=>x.onclick=()=>{const t=+x.dataset.t;if(t===2){if(mode!=='plan'||!S.plan){hush();goPlan()}return}if(mode==='free'&&BOOKS[CARDS[cur].b].t===t)return;hush();go(cardOf(S.last[t]>=0?S.last[t]:t?BOOKS[NT].v0:0));save()});
 
 /* ---------- actions ---------- */
 let tt=0;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2200)}
@@ -217,7 +215,10 @@ function mark(only){const g=CARDS[cur].i[0].g;if(!isMarked(g))S.mk[g]=Date.now()
 $('#mark').onclick=()=>mark();
 let tap=0;feed.addEventListener('click',e=>{const a=e.target.closest('[data-do]')?.dataset.do;if(a)return after(a);if(spec)return;const n=Date.now();if(n-tap<320){mark(true);const s=$('#mark svg').cloneNode(true);s.setAttribute('class','pop');$('#home').append(s);setTimeout(()=>s.remove(),760);tap=0}else tap=n});
 function after(a){if(a==='more')step(1);if(a==='plans')open('plans');if(a==='ahead'){ahead=true;goPlan()}if(a==='back'){const u=unread()[0];goPos(Math.max(0,DECK.indexOf(u)))}}
-$('#who').onclick=()=>open('toc',CARDS[cur].b);
+$('#who').onclick=()=>{hush();const el=$('#sheet'),b=CARDS[cur].b,P=PLANS[S.plan];
+  el.innerHTML=`<div role="dialog" aria-label="Čo chceš čítať" class="menu"><div class="list"><button data-a="ch"><span>Kapitoly</span><em>${esc(BOOKS[b].name)}</em></button><button data-a="all"><span>Všetky knihy</span></button></div>
+    <div class="list">${P&&mode!=='plan'?`<button data-a="plan"><span>Vrátiť sa k plánu</span><em>${esc(P.name)}</em></button>`:''}<button data-a="pick"><span>${P?'Zmeniť plán čítania':'Vybrať plán čítania'}</span>${P&&mode==='plan'?`<em>${esc(P.name)}</em>`:''}</button></div><button class="go" data-a="x">Zavrieť</button></div>`;
+  el.hidden=false;el.onclick=e=>{const a=e.target===el?'x':e.target.closest('button')?.dataset.a;if(!a)return;el.hidden=true;el.innerHTML='';if(a==='ch')open('toc',b);else if(a==='all')open('toc');else if(a==='plan')goPlan();else if(a==='pick')open('plans');else kick()}};
 
 // listening with the phone's own Slovak voice; moves on by itself
 let speaking=false,utter=null;
@@ -266,41 +267,49 @@ const dur=s=>s<60?Math.round(s)+' s':s<3600?Math.round(s/60)+' min':Math.floor(s
 function streak(){let n=0,gap=0;const d=new Date();if(!S.days[iso(d)]?.c)d.setDate(d.getDate()-1);for(;;d.setDate(d.getDate()-1)){if(S.days[iso(d)]?.c){n++;gap=0}else if(++gap>1||!n)return n}}
 const word=(n,a,b,c)=>n===1?a:n>1&&n<5?b:c;
 const GEAR='<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',BACK='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const CHEV='<svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>',sub=(t,act,label='Späť')=>`<div class="top sub"><button class="icon" data-${act} aria-label="${label}"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h1>${t}</h1></div>`;
+const row=(d,l,v='')=>`<button data-${d}><span>${l}</span><em>${v}</em>${CHEV}</button>`;
+let part2=-1,from='me';
 const top_=(t,act,ico,label)=>`<div class="top"><h1>${t}</h1>${act?`<button class="icon" data-${act} aria-label="${label}">${ico}</button>`:''}</div>`;
-function open(p,book){const top=tab===p&&p==='set'?page.scrollTop:0;tab=p;paintJob++;if(p!=='home')hush();
-  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.p===(p==='set'||p==='plans'?'me':p)));
+function open(p,book){const top=tab===p&&(p==='set'||p==='plans')?page.scrollTop:0;if(p==='plans'&&tab!=='plans')from=tab;tab=p;paintJob++;if(p!=='home')hush();
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.p===(p==='set'||p==='plans'||p==='backup'?'me':p)));
   page.hidden=p==='home';if(p==='home'){touched=since=Date.now();kick();return}
   let h='';
   if(p==='toc'&&book===undefined)h=`<label class="search" style="margin:4px 0 0"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Slovo alebo miesto, napr. Jn 3,16" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Hľadať v Biblii"></label><div id="res">${grid()}</div>`;
-  if(p==='toc'&&book!==undefined){const b=BOOKS[book],k=CARDS[cur];h=top_(esc(b.name),'back',BACK,'Všetky knihy')+`<div class="bar g"><i style="width:${part(b)}%"></i></div><p class="lead" style="margin-bottom:22px">${pct(part(b))} prečítané</p><div class="ch">`+b.ch.map((c,i)=>{let all=true;for(let g=c.v0;g<c.v1&&all;g++)all=!!R[g];return`<button class="${all?'done':''} ${k.b===book&&k.c===i?'now':''}" data-c="${i}" data-g="${c.v0}"${all?` aria-label="${i+1}, prečítaná"`:''}><span>${i+1}</span></button>`}).join('')+'</div>'}
+  if(p==='toc'&&book!==undefined){const b=BOOKS[book],k=CARDS[cur];h=sub(esc(b.name),'back','Všetky knihy')+`<div class="bar g"><i style="width:${part(b)}%"></i></div><p class="lead" style="margin-bottom:22px">${pct(part(b))} prečítané</p><div class="ch">`+b.ch.map((c,i)=>{let all=true;for(let g=c.v0;g<c.v1&&all;g++)all=!!R[g];return`<button class="${all?'done':''} ${k.b===book&&k.c===i?'now':''}" data-c="${i}" data-g="${c.v0}"${all?` aria-label="${i+1}, prečítaná"`:''}><span>${i+1}</span></button>`}).join('')+'</div>'}
   if(p==='saved')h=saved();if(p==='plans')h=plans();
-  if(p==='me')h=me();if(p==='set')h=settings();
+  if(p==='me')h=me();if(p==='set')h=settings();if(p==='backup')h=backup();
   page.innerHTML=h;page.scrollTop=top;if(book!==undefined)tiles(book);const q=$('#q');if(q){let t=0;const run=()=>{query=q.value.trim();$('#res').innerHTML=query.length<2?grid():find(query)};if(query){q.value=query;run()}q.oninput=()=>{clearTimeout(t);t=setTimeout(run,180)};q.onkeydown=e=>e.key==='Enter'&&q.blur()}}
 let shelf='mk';
 function saved(){const N=Object.entries(S.notes).filter(([,x])=>shelf==='no'?x.n:x.c).sort((a,b)=>b[1].t-a[1].t),M=marks();
   const list=shelf==='mk'?M.map(g=>{const k=CARDS[cardOf(g)];return`<button class="hit" data-g="${g}"><b>${esc(refOf(k))}</b><span>${esc(k.i.map(x=>x.t).join(' '))}</span></button>`}):N.map(([g,x])=>{const v=VERSES[g];return`<button class="hit ${x.c?'c'+x.c:''}" data-g="${g}"><b>${esc(BOOKS[v.b].name)} ${v.c+1},${esc(v.n)}</b>${x.n?`<em>${esc(x.n)}</em>`:''}<span>${esc(v.t)}</span></button>`});
   return top_('Uložené')+seg('shelf',[['mk','Srdiečka'],['hl','Zvýraznené'],['no','Poznámky']],shelf)+(list.join('')||`<p class="empty" style="margin-top:22px">${{mk:'Keď ťa niečo zaujme, ťukni na text dvakrát.',hl:'Podrž prst na verši a vyber farbu.',no:'Podrž prst na verši a napíš, prečo ťa zaujal.'}[shelf]}</p>`)}
-function plans(){const row=id=>{const P=PLANS[id],st=S.plans[id],on=S.plan===id,len=schedule(id).flat().reduce((s,c)=>s+c.len,0);
-    return`<div class="plan ${on?'on':''}"><h3>${P.name}</h3><p>${P.about} Asi ${mins(len/P.days)} denne.</p>${st&&st.day?`<div class="br"><span>Deň ${Math.min(P.days,st.day+1)} z ${P.days}</span><span>${Math.round(100*st.day/P.days)} %</span></div><div class="bar g"><i style="width:${100*st.day/P.days}%"></i></div>`:''}
-    ${on&&st&&st.day<P.days?`<p>${st.on===iso()?'Zajtra':'Dnes'}: ${esc(listOf(schedule(id)[st.day]))}</p>`:''}<div class="two">${on?'<button class="btn main" data-today>Čítať</button><button class="btn" data-off>Vypnúť</button>':`<button class="btn" data-plan="${id}">${st&&st.day>=P.days?'Začať znova':st&&st.day?'Pokračovať':'Začať'}</button>`}</div></div>`};
-  const ids=Object.keys(PLANS).sort((a,b)=>(b===S.plan)-(a===S.plan));return top_('Plány čítania','me',BACK,'Zavrieť')+'<p class="empty">Keď deň vynecháš, nič nedobiehaš. Plán počká tam, kde si skončil.</p>'+ids.map(row).join('')}
+function plans(){const item=id=>{const P=PLANS[id],st=S.plans[id],on=S.plan===id,len=schedule(id).flat().reduce((s,c)=>s+c.len,0),end=st&&st.day>=P.days;
+    return`<button data-plan="${id}" class="${on?'on':''}" aria-pressed="${on}"><i></i><span><b>${P.name}</b><small>${P.about} Asi ${mins(len/P.days)} denne.</small>${st&&st.day?`<small class="n">${end?'Dokončený':`Prečítané dni: ${st.day} z ${P.days}`}</small>`:''}</span></button>`};
+  return sub('Plán čítania','from')+`<div class="pick"><button data-plan="" class="${S.plan?'':'on'}" aria-pressed="${!S.plan}"><i></i><span><b>Voľné čítanie</b><small>Čítaš, čo chceš, bez denného rozpisu.</small></span></button>${Object.keys(PLANS).map(item).join('')}</div>
+  <button class="go main" data-start>${S.plan?'Čítať dnešnú časť':'Čítať'}</button><p class="empty" style="margin-top:14px">Plán môžeš kedykoľvek zmeniť, postup v každom ti ostane. Vynechaný deň nedobiehaš.</p>`}
 // finished chapters light up with their picture
 function tiles(b){if(S.bg==='off')return;const job=paintJob,L=[...page.querySelectorAll('.ch .done')];(function next(){if(job!==paintJob)return;for(const e of L.splice(0,5)){const c=document.createElement('canvas');e.prepend(c);e.classList.add('lit');paint(c,b,+e.dataset.c,220,176,.75)(2)}if(L.length)requestAnimationFrame(next)})()}
-const grid=()=>[0,1].map(t=>`<h4>${t?'Nový':'Starý'} zákon</h4><div class="books">`+BOOKS.map((b,i)=>b.t!==t?'':`<button data-b="${i}"><span class="ring" style="--p:${part(b)}%"><b>${b.ab}</b></span>${b.name}</button>`).join('')+'</div>').join('');
+const grid=()=>{const t=part2<0?BOOKS[CARDS[cur].b].t:part2,g=S.last[t];
+  return`<div style="margin-top:14px">${seg('part',[[0,'Starý zákon'],[1,'Nový zákon']],t)}</div>${g>=0?`<div class="list" style="margin-top:14px"><button data-g="${g}"><span>Pokračovať</span><em>${esc(BOOKS[VERSES[g].b].name)} ${VERSES[g].c+1}</em>${CHEV}</button></div>`:''}<div class="books">`+BOOKS.map((b,i)=>b.t!==t?'':`<button data-b="${i}"><span class="ring" style="--p:${part(b)}%"><b>${b.ab}</b></span>${b.name}</button>`).join('')+'</div>'};
+function today_(){const P=PLANS[S.plan],st=P&&(S.plans[S.plan]||{day:0,on:''});if(!P)return`<div class="list" style="margin-top:22px">${row('plans','Plán čítania','Voľné čítanie')}</div>`;
+  const end=st.day>=P.days,done=st.on===iso();
+  return`<div class="plan on"><div class="br"><h3>${P.name}</h3><span>${end?'Hotovo':`Deň ${st.day+1} z ${P.days}`}</span></div><div class="bar g"><i style="width:${100*st.day/P.days}%"></i></div><p>${end?'Plán máš dočítaný.':`${done?'Dnes hotovo. Zajtra':'Dnes'}: ${esc(listOf(schedule(S.plan)[st.day]))}`}</p><div class="two"><button class="btn main" data-today>${end||done?'Otvoriť':'Čítať'}</button><button class="btn" data-plans>Zmeniť plán</button></div></div>`}
 function me(){const p=sumPart(),d=S.days[iso()]||{c:0,s:0,n:0},rc=p/100*TOTAL,cs=Object.values(S.days).reduce((a,x)=>a+x.c,0),speed=S.sec>600&&cs?Math.max(6,Math.min(35,cs/S.sec)):15,left=(TOTAL-rc)/speed,days=Math.ceil(left/(S.goal*60)),end=new Date();end.setDate(end.getDate()+days);
   const wk=[...Array(7)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-6+i);return{l:['Ne','Po','Ut','St','Št','Pi','So'][x.getDay()],s:S.days[iso(x)]?.s||0,now:i===6}}),max=Math.max(S.goal*60,...wk.map(x=>x.s)),n=streak(),g=S.goal*60;
   return top_('Môj pokrok','set',GEAR,'Nastavenia')+`<div class="huge">${pct(p)}</div><p class="lead">${p>=100?'Prečítal si celú Bibliu.':`Pri ${S.goal} minútach denne dočítaš v ${end.toLocaleDateString('sk-SK',{month:'long',year:'numeric'}).replace(/^(\S+)/,m=>({január:'januári',február:'februári',marec:'marci',apríl:'apríli',máj:'máji',jún:'júni',júl:'júli',august:'auguste',september:'septembri',október:'októbri',november:'novembri',december:'decembri'}[m]||m))}. Zostáva asi ${Math.round(left/3600)} h.`}</p>
+  ${today_()}
   <div class="br"><span>Dnes</span><span>${dur(d.s)} z ${S.goal} min</span></div><div class="bar g"><i style="width:${Math.min(100,100*d.s/g)}%"></i></div>
-  <button class="link" data-plans><span>Plán čítania</span><span>${S.plan?esc(PLANS[S.plan].name):'Vybrať'}</span></button>
   <div class="three"><div><b>${nf(n)}</b><span>${word(n,'deň','dni','dní')} v rade</span></div><div><b>${nf(nRead)}</b><span>z ${nf(NV)} veršov</span></div><div><b>${nf(S.scrolls)}</b><span>${word(S.scrolls,'scroll','scrolly','scrollov')}</span></div></div>
   <h4>Posledných 7 dní</h4><div class="week">${wk.map(x=>`<div class="${x.s>=g?'ok':''} ${x.now?'now':''}">${x.s>=30?Math.max(1,Math.round(x.s/60)):''}<i style="height:${66*x.s/max}px"></i>${x.l}</div>`).join('')}</div>
   <h4>Celá Biblia</h4>${[0,1].map(t=>`<div class="br"><span>${t?'Nový':'Starý'} zákon</span><span>${pct(sumPart(t))}</span></div><div class="bar"><i style="width:${sumPart(t)}%"></i></div>`).join('')}
   <div class="br"><span>Čas čítania spolu</span><span>${dur(S.sec)}</span></div>`}
 const seg=(k,o,v)=>`<div class="seg">${o.map(([a,l])=>`<button class="${a===v?'on':''}" aria-pressed="${a===v}" data-${k}="${a}">${l}</button>`).join('')}</div>`;
-const settings=()=>top_('Nastavenia','me',BACK,'Zavrieť')+`<h4>Denný cieľ</h4>${seg('goal',[[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min']],S.goal)}<h4>Vzhľad</h4>${seg('th',[['dark','Tmavý'],['light','Svetlý'],['auto','Podľa telefónu']],S.theme)}
+const settings=()=>sub('Nastavenia','me')+`<h4>Čítanie</h4><div class="list">${row('plans','Plán čítania',S.plan?esc(PLANS[S.plan].name):'Voľné čítanie')}</div><h4>Denný cieľ</h4>${seg('goal',[[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min']],S.goal)}<h4>Vzhľad</h4>${seg('th',[['dark','Tmavý'],['light','Svetlý'],['auto','Podľa telefónu']],S.theme)}
   <h4>Obrazy kapitol</h4>${seg('bg',[['all','Všade'],['open','Na začiatku'],['off','Vypnuté']],S.bg)}<p class="empty" style="margin-top:10px">Každá kapitola má vlastný obraz podľa toho, o čom sa v nej píše.</p>
   <h4>Veľkosť písma</h4>${seg('fs',[[18,'Malé'],[22,'Stredné'],[25,'Veľké'],[29,'Najväčšie']],S.fs)}
-  <h4>Záloha</h4><p class="empty">Postup je ${cloud}.</p><textarea id="bk" aria-label="Text zálohy" placeholder="Sem vlož zálohu, ak chceš obnoviť postup"></textarea><div class="seg act"><button data-ex>Vytvoriť zálohu</button><button data-im>Obnoviť</button></div>`;
+  <h4>Údaje</h4><div class="list">${row('backup','Záloha a prenos postupu')}</div>`;
+const backup=()=>sub('Záloha','set')+`<p class="empty">Postup je ${cloud}. Na inom zariadení ho obnovíš tak, že tam vložíš text zálohy.</p><textarea id="bk" aria-label="Text zálohy" placeholder="Sem vlož zálohu, ak chceš obnoviť postup"></textarea><div class="seg act"><button data-ex>Vytvoriť zálohu</button><button data-im>Obnoviť</button></div>`;
 
 // search ignores diacritics and letter case
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const IDX=[];
@@ -316,9 +325,10 @@ function find(q){const n=norm(q),m=n.match(/^(\d?)\.?\s*([a-z][a-z ]*?)\.?\s*(\d
   return h+(hits?`<h4>${nf(hits)} ${word(hits,'verš','verše','veršov')}${hits>60?', prvých 60':''}</h4>`+list:h?'':'<p class="empty" style="margin-top:24px">Nič som nenašiel. Skús kratšie slovo alebo jeho začiatok.</p>')}
 page.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
   if('b'in d)open('toc',+d.b);else if('back'in d)open('toc');else if('set'in d)open('set');else if('me'in d)open('me');
-  else if('plans'in d)open('plans');else if(d.shelf){shelf=d.shelf;open('saved')}
-  else if(d.plan){const st=S.plans[d.plan];if(!st||st.day>=PLANS[d.plan].days)S.plans[d.plan]={day:0,on:'',at:0};S.plan=d.plan;save();open('home');goPlan()}
-  else if('today'in d){open('home');goPlan()}else if('off'in d){S.plan='';save();go(cardOf(S.v));open('plans')}
+  else if('plans'in d)open('plans');else if('backup'in d)open('backup');else if('from'in d){const f=from;open(['set','home'].includes(f)?f:'me')}
+  else if(d.part){part2=+d.part;$('#res').innerHTML=grid()}else if(d.shelf){shelf=d.shelf;open('saved')}
+  else if('plan'in d){const id=d.plan,st=S.plans[id];if(id&&(!st||(st.day>=PLANS[id].days&&S.plan!==id)))S.plans[id]={day:0,on:'',at:0};const was=S.plan;S.plan=id;ahead=false;save();if(was!==id){if(id)goPlan();else go(cardOf(S.v))}open('plans')}
+  else if('start'in d||'today'in d){open('home');if(S.plan&&(mode!=='plan'||'today'in d))goPlan()}
   else if('g'in d){open('home');go(cardOf(+d.g));save()}
   else if(d.bg){S.bg=d.bg;save();redraw();open('set')}
   else if(d.goal){S.goal=+d.goal;save();open('set')}
@@ -327,6 +337,9 @@ page.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.datas
   else if('ex'in d){const a=$('#bk');a.value=pack();a.select();navigator.clipboard?.writeText(a.value).then(()=>toast('Záloha je skopírovaná'),()=>toast('Text zálohy si skopíruj ručne'))}
   else if('im'in d){try{const o=JSON.parse($('#bk').value);if(typeof o.read!=='string')throw 0;o.ts=Date.now()+1;merge(o);save(true);look();open('home');resume();toast('Postup je obnovený')}catch(e){toast('Toto nie je platná záloha')}}};
 document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>open(x.dataset.p));
+// an iPhone home-screen app reports a height without the status bar, which left an empty strip under the tab bar
+function tall(){const r=document.documentElement,on=navigator.standalone===true;r.classList.toggle('alone',on);if(!on||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;const up=innerHeight>=innerWidth,full=up?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width),gap=full-innerHeight;r.style.setProperty('--full',(gap>0&&gap<100?full:innerHeight)+'px')}
+tall();addEventListener('resize',tall);addEventListener('orientationchange',()=>setTimeout(tall,300));
 const mq=matchMedia('(prefers-color-scheme:light)');mq.addEventListener?.('change',()=>look());
 function look(){const r=document.documentElement;r.style.setProperty('--fs',S.fs+'px');const l=S.theme==='light'||(S.theme==='auto'&&mq.matches);r.dataset.theme=l?'light':'dark';if(ART.light!==l){ART.light=l;redraw()}}
 started=true;look();open('home');resume();
