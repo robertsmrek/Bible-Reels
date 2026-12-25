@@ -226,12 +226,12 @@ let speaking=false,utter=null,autoT=0,watch=0,lock=null;
 const synth=(()=>{try{const s=window.speechSynthesis;return s&&typeof s.speak==='function'&&typeof s.getVoices==='function'&&typeof SpeechSynthesisUtterance==='function'?s:null}catch(e){return null}})();
 const voices=()=>{try{return[...(synth?.getVoices()||[])]}catch(e){return[]}},quiet=()=>{try{synth?.cancel()}catch(e){}};voices();
 const isSk=v=>/^sk/i.test(v.lang||'');
-function hush(){if(!speaking&&!utter)return;speaking=false;utter=null;clearTimeout(autoT);clearTimeout(watch);autoT=0;quiet();lock?.release?.().catch(()=>{});lock=null;button(false)}
+function hush(){if(!speaking&&!utter)return;speaking=false;utter=null;clearTimeout(autoT);clearTimeout(watch);autoT=0;quiet();Lili?.stop();lock?.release?.().catch(()=>{});lock=null;button(false)}
 function button(on){const b=$('#listen');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Zastaviť':'Prehrávať');b.querySelector('.pl').toggleAttribute('hidden',on);b.querySelector('.pa').toggleAttribute('hidden',!on);ringOf(0)}
 function ringOf(ms){const c=$('#listen .ringp'),n=c.cloneNode();n.style.animationDuration=ms+'ms';n.classList.toggle('run',ms>0);c.replaceWith(n)}
 const wordsNow=()=>spec==='intro'?BOOKS[DECK[pos].b].name+'. '+window.INTRO[DECK[pos].b][2]:CARDS[cur].i.map(x=>x.t.replace(/\n/g,' ')).join(' ');
 // plays the current card, then turns to the next one
-function play(){if(!speaking)return;clearTimeout(autoT);clearTimeout(watch);autoT=0;if(spec==='done'||pos>=last())return hush();if(S.auto==='voice')speak();else glide()}
+function play(){if(!speaking)return;clearTimeout(autoT);clearTimeout(watch);autoT=0;if(spec==='done'||pos>=last())return hush();if(S.auto!=='voice')glide();else if(Lili)sayLili();else speak()}
 function glide(){const ms=Math.max(2600,wordsNow().length/S.pace*1000+700);ringOf(ms);autoT=setTimeout(()=>{autoT=0;if(speaking&&!finger)step(1)},ms)}
 function speak(){const text=wordsNow(),at=pos,v=voices().filter(isSk),u=new SpeechSynthesisUtterance(text);let begun=0;
   if(v.length)u.voice=v.find(x=>x.localService)||v[0];u.lang='sk-SK';u.rate=S.pace<13?.85:S.pace>17?1.15:1;utter=u;
@@ -246,13 +246,57 @@ function speak(){const text=wordsNow(),at=pos,v=voices().filter(isSk),u=new Spee
   watch=setTimeout(()=>{if(!begun)fail()},4000);
   // iOS drops speech that follows cancel() at once, and the first one must start right in the tap
   if(synth.speaking||synth.pending){quiet();setTimeout(say,150)}else say()}
+/* ---------- voice computed on the phone ----------
+   window.LILI is set only by the offline version. The voice is downloaded once, then each sentence is turned into sound
+   on the device, a few sentences ahead. An <audio> element also plays when the phone is in silent mode. */
+const Lili=(()=>{const C=window.LILI;if(!C||!window.caches||!window.Worker||!window.WebAssembly)return null;
+  const box='hlas-1',names=Object.keys(C.files),total=names.reduce((a,n)=>a+C.files[n],0),url=n=>new URL(C.dir+n,location.href).href;
+  let state='none',w=null,P=null,boot=null,seq=0,busy=null,jobs=[],run=0,speed=[0,0];const made=new Map(),player=new Audio();player.preload='auto';player.setAttribute('playsinline','');
+  const store=()=>caches.open(box);
+  async function have(){const c=await store();for(const n of names)if(!await c.match(url(n)))return false;return true}
+  async function download(tell){state='loading';try{const c=await store();let got=0;
+      for(const n of names){if(await c.match(url(n))){got+=C.files[n];tell(got/total);continue}
+        const q=await fetch(url(n));if(!q.ok)throw Error('sieť '+q.status);const rd=q.body.getReader(),parts=[];let mine=0;
+        for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);mine+=value.length;tell(Math.min(.99,(got+Math.min(mine,C.files[n]))/total))}
+        await c.put(url(n),new Response(new Blob(parts),{headers:{'Content-Type':n.endsWith('.wasm')?'application/wasm':n.endsWith('.js')?'text/javascript':'application/octet-stream'}}));got+=C.files[n]}
+      for(const k of await c.keys())if(!names.some(n=>url(n)===k.url))await c.delete(k);state='saved';tell(1);return true}
+    catch(e){state='none';throw e}}
+  async function read(n){const r=await(await store()).match(url(n));if(!r)throw Error('chýba '+n);return r.arrayBuffer()}
+  function start(){return boot=boot||(async()=>{const e=new Uint8Array(await read(C.text)),k=await crypto.subtle.importKey('raw',C.key,'AES-GCM',false,['decrypt']),z=await crypto.subtle.decrypt({name:'AES-GCM',iv:e.slice(0,12)},k,e.slice(12));
+      P=JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text());if(P.c.length!==CARDS.length)throw Error('iná verzia textu');
+      const cfg=JSON.parse(new TextDecoder().decode(await read('lili.json'))),model=await read('lili.onnx');w=new Worker(url('worker.js'));
+      await new Promise((ok,no)=>{const t=setTimeout(()=>no(Error('príliš dlho')),60000);w.onerror=e=>no(Error(e.message||'worker'));w.onmessage=e=>{clearTimeout(t);e.data.ready?ok():no(Error(e.data.error))};w.postMessage({model,cfg},[model])});
+      w.onmessage=e=>{const j=busy;busy=null;const m=e.data;if(j){if(m.error)j.no(Error(m.error));else{speed[0]+=m.ms/1000;speed[1]+=m.sec;j.ok(URL.createObjectURL(new Blob([m.wav],{type:'audio/wav'})))}}pump()};
+      w.onerror=e=>{const j=busy;busy=null;j?.no(Error(e.message||'worker'));pump()};state='ready'})().catch(e=>{boot=null;w?.terminate();w=null;throw e})}
+  const pump=()=>{if(busy||!jobs.length||!w)return;busy=jobs.shift();w.postMessage({id:++seq,text:busy.text,slow:busy.slow})};
+  // long sentences are cut at a comma, so the first sound comes soon
+  const cut=t=>{const o=[''];for(const p of t.split(/(?<=[,;:]) /)){if(o.at(-1)&&o.at(-1).length+p.length>150)o.push('');o[o.length-1]+=(o.at(-1)?' ':'')+p}return o};
+  const lines=p=>{const x=DECK[p];if(typeof x==='number')return P.c[x].split('\n').flatMap(cut);return x?.k==='intro'?P.i[x.b].split('\n').flatMap(cut):[]};
+  function make(text,slow,first){const key=slow+text;let m=made.get(key);if(!m){let j;m=new Promise((ok,no)=>{j={text,slow,ok,no}});m.catch(()=>made.delete(key));made.set(key,m);first?jobs.unshift(j):jobs.push(j);pump();
+      while(made.size>24){const[k,o]=made.entries().next().value;if(k===key)break;made.delete(k);o.then(u=>URL.revokeObjectURL(u),()=>{})}}return m}
+  const quietWav='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQIAAAAAAA==';
+  return{total,speed,get state(){return state},have,download,
+    unlock(){player.src=quietWav;player.play().catch(()=>{})}, // must happen right in the tap
+    stop(){run++;for(const j of jobs.splice(0))j.no(Error('zrušené'));player.pause()},
+    async play(at){const me=++run,slow=S.pace<13?1.28:S.pace>17?.9:1.08;for(const j of jobs.splice(0))j.no(Error('zrušené'));
+      await start();if(me!==run)return false;const L=lines(at);
+      for(let i=0;i<L.length;i++){const now=make(L[i],slow,true);let n=0;for(let p=at,j=i+1;n<5&&p<=Math.min(last(),at+2);p++,j=0)for(const t of lines(p).slice(j)){if(n++>=5)break;make(t,slow).catch(()=>{})}
+        const u=await now;if(me!==run)return false;player.src=u;
+        await new Promise((ok,no)=>{player.onended=ok;player.onerror=()=>no(Error('prehrávač'));player.onpause=()=>{if(me!==run)ok()};player.play().catch(no)});if(me!==run)return false;
+        await new Promise(r=>setTimeout(r,140));if(me!==run)return false}
+      return true}}})();
+let liliHere=false;Lili?.have().then(x=>{liliHere=x},()=>{});
+function sayLili(){const at=pos,me=utter={};Lili.play(at).then(done=>{if(!done||utter!==me||!speaking)return;utter=null;if(at===pos&&!finger)step(1)}).catch(e=>{if(utter!==me||!speaking)return;utter=null;toast('Hlas zlyhal ('+String(e.message||e).slice(0,40)+'), karty len posúvam');glide()})}
+async function getLili(b){if(Lili.state==='loading')return;const t=b.querySelector('span');try{await Lili.download(p=>{if(t.isConnected)t.textContent=`Sťahujem ${Math.round(p*100)} %`});liliHere=true;S.auto='voice';save();if(tab==='set')open('set');toast('Hlas Lili je pripravený')}catch(e){toast('Stiahnutie zlyhalo, skús to znova');if(tab==='set')open('set')}}
+
 // says one sentence right in the tap and reports what the phone did
 function sample(){if(!synth)return toast('Tento prehliadač čítať nahlas nevie');const v=voices();if(v.length&&!v.some(isSk))return toast('V telefóne chýba slovenský hlas');
   const u=new SpeechSynthesisUtterance('Na počiatku stvoril Boh nebo a zem.');let ok=0;if(v.length)u.voice=v.find(x=>isSk(x)&&x.localService)||v.find(isSk);u.lang='sk-SK';window.sampleVoice=u;
   u.onstart=()=>{ok=1;toast('Hlas hovorí. Nepočuješ ho? Vypni tichý režim.')};u.onerror=e=>toast('Hlas sa nespustil: '+(e.error||'neznáma chyba'));
   const say=()=>{try{synth.speak(u)}catch(e){toast('Hlas sa nespustil')}};if(synth.speaking||synth.pending){quiet();setTimeout(say,150)}else say();setTimeout(()=>{if(!ok)toast('Telefón hlas nespustil')},3500)}
 $('#listen').onclick=()=>{if(speaking)return hush();
-  if(S.auto==='voice'&&(!synth||(voices().length&&!voices().some(isSk)))){toast(synth?'V telefóne chýba slovenský hlas, karty len posúvam':'Čítanie nahlas tu nefunguje, karty len posúvam');S.auto='scroll';save()}
+  if(Lili&&S.auto==='voice'){if(!liliHere){toast('Najprv si stiahni hlas');return open('set')}Lili.unlock();if(Lili.state!=='ready')toast('Pripravujem hlas')}
+  else if(S.auto==='voice'&&(!synth||(voices().length&&!voices().some(isSk)))){toast(synth?'V telefóne chýba slovenský hlas, karty len posúvam':'Čítanie nahlas tu nefunguje, karty len posúvam');S.auto='scroll';save()}
   speaking=true;button(true);if(S.auto!=='voice'&&!S.hint){S.hint=1;toast('Karty sa posúvajú samy. Hlas zapneš v Nastaveniach.')}
   try{navigator.wakeLock?.request('screen').then(l=>{speaking?lock=l:l.release()},()=>{})}catch(e){}
   play()};
@@ -329,7 +373,7 @@ function me(){const p=sumPart(),d=S.days[iso()]||{c:0,s:0,n:0},rc=p/100*TOTAL,cs
   <h4>Celá Biblia</h4>${[0,1].map(t=>`<div class="br"><span>${t?'Nový':'Starý'} zákon</span><span>${pct(sumPart(t))}</span></div><div class="bar"><i style="width:${sumPart(t)}%"></i></div>`).join('')}
   <div class="br"><span>Čas čítania spolu</span><span>${dur(S.sec)}</span></div>`}
 const seg=(k,o,v)=>`<div class="seg">${o.map(([a,l])=>`<button class="${a===v?'on':''}" aria-pressed="${a===v}" data-${k}="${a}">${l}</button>`).join('')}</div>`;
-const settings=()=>sub('Nastavenia','me')+`<h4>Čítanie</h4><div class="list">${row('plans','Plán čítania',S.plan?esc(PLANS[S.plan].name):'Voľné čítanie')}</div><h4>Denný cieľ</h4>${seg('goal',[[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min']],S.goal)}<h4>Prehrávanie</h4>${seg('auto',[['scroll','Len posúvať'],['voice','Čítať nahlas']],S.auto)}<div style="margin-top:8px">${seg('pace',[[11,'Pomaly'],[15,'Normálne'],[20,'Rýchlo']],S.pace)}</div><p class="empty" style="margin-top:10px">${S.auto==='voice'?'Karty číta hlas telefónu. Ak nič nepočuješ, vypni tichý režim a pridaj hlasitosť.':'Tlačidlo prehrávania posúva karty samo podľa dĺžky textu.'}</p><h4>Vzhľad</h4>${seg('th',[['dark','Tmavý'],['light','Svetlý'],['auto','Podľa telefónu']],S.theme)}
+const settings=()=>sub('Nastavenia','me')+`<h4>Čítanie</h4><div class="list">${row('plans','Plán čítania',S.plan?esc(PLANS[S.plan].name):'Voľné čítanie')}</div><h4>Denný cieľ</h4>${seg('goal',[[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min']],S.goal)}<h4>Prehrávanie</h4>${seg('auto',[['scroll','Len posúvať'],['voice','Čítať nahlas']],S.auto)}<div style="margin-top:8px">${seg('pace',[[11,'Pomaly'],[15,'Normálne'],[20,'Rýchlo']],S.pace)}</div>${Lili&&S.auto==='voice'&&!liliHere?`<div class="list" style="margin-top:8px"><button data-lili><span>${Lili.state==='loading'?'Sťahujem':'Stiahnuť hlas Lili'}</span><em>${Math.round(Lili.total/1e6)} MB</em></button></div>`:''}<p class="empty" style="margin-top:10px">${S.auto==='voice'&&Lili?'Hlas Lili počíta priamo tvoj telefón. Stiahne sa raz, potom číta aj bez internetu.':S.auto==='voice'?'Karty číta hlas telefónu. Ak nič nepočuješ, vypni tichý režim a pridaj hlasitosť.':'Tlačidlo prehrávania posúva karty samo podľa dĺžky textu.'}</p><h4>Vzhľad</h4>${seg('th',[['dark','Tmavý'],['light','Svetlý'],['auto','Podľa telefónu']],S.theme)}
   <h4>Obrazy kapitol</h4>${seg('bg',[['all','Všade'],['open','Na začiatku'],['off','Vypnuté']],S.bg)}<p class="empty" style="margin-top:10px">Každá kapitola má vlastný obraz podľa toho, o čom sa v nej píše.</p>
   <h4>Veľkosť písma</h4>${seg('fs',[[18,'Malé'],[22,'Stredné'],[25,'Veľké'],[29,'Najväčšie']],S.fs)}
   <h4>Údaje</h4><div class="list">${row('backup','Záloha a prenos postupu')}</div>`;
@@ -349,13 +393,13 @@ function find(q){const n=norm(q),m=n.match(/^(\d?)\.?\s*([a-z][a-z ]*?)\.?\s*(\d
   return h+(hits?`<h4>${nf(hits)} ${word(hits,'verš','verše','veršov')}${hits>60?', prvých 60':''}</h4>`+list:h?'':'<p class="empty" style="margin-top:24px">Nič som nenašiel. Skús kratšie slovo alebo jeho začiatok.</p>')}
 page.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
   if('b'in d)open('toc',+d.b);else if('back'in d)open('toc');else if('set'in d)open('set');else if('me'in d)open('me');
-  else if('plans'in d)open('plans');else if('backup'in d)open('backup');else if('from'in d){const f=from;open(['set','home'].includes(f)?f:'me')}
+  else if('plans'in d)open('plans');else if('backup'in d)open('backup');else if('lili'in d)getLili(t);else if('from'in d){const f=from;open(['set','home'].includes(f)?f:'me')}
   else if(d.part){part2=+d.part;$('#res').innerHTML=grid()}else if(d.shelf){shelf=d.shelf;open('saved')}
   else if('plan'in d){const id=d.plan,st=S.plans[id];if(id&&(!st||(st.day>=PLANS[id].days&&S.plan!==id)))S.plans[id]={day:0,on:'',at:0};const was=S.plan;S.plan=id;ahead=false;save();if(was!==id){if(id)goPlan();else go(cardOf(S.v))}open('plans')}
   else if('start'in d||'today'in d){open('home');if(S.plan&&(mode!=='plan'||'today'in d))goPlan()}
   else if('g'in d){open('home');go(cardOf(+d.g));save()}
   else if(d.bg){S.bg=d.bg;save();redraw();open('set')}
-  else if(d.auto){S.auto=d.auto;if(d.auto==='voice')sample();else quiet();save();open('set')}
+  else if(d.auto){S.auto=d.auto;if(d.auto==='voice'&&!Lili)sample();else quiet();save();open('set')}
   else if(d.pace){S.pace=+d.pace;save();open('set')}
   else if(d.goal){S.goal=+d.goal;save();open('set')}
   else if(d.fs){S.fs=+d.fs;look();redraw();save();open('set')}
