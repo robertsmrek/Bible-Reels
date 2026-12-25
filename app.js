@@ -49,7 +49,7 @@ const listOf=L=>{const o=[];for(const x of L){const l=o.at(-1);if(l&&l.b===x.b&&
 
 /* ---------- state ---------- */
 const KEY='biblia-v1';
-const S={v:0,last:[0,-1],read:'',scrolls:0,sec:0,days:{},mk:{},fs:22,theme:'dark',bg:'all',goal:10,plan:'',plans:{},notes:{},doneOn:'',auto:'scroll',pace:15,ts:0,ver:2};
+const S={v:0,last:[0,-1],read:'',scrolls:0,sec:0,days:{},mk:{},fs:22,theme:'dark',bg:'all',goal:10,plan:'',plans:{},notes:{},doneOn:'',auto:'scroll',pace:15,bm:null,back:null,ts:0,ver:2};
 // text fixes removed a few bogus verses, so positions saved by version 1 are shifted
 const GONE=window.GONE||[],shift=g=>g-GONE.filter(x=>x<g).length;
 const isMarked=g=>S.mk[g]>0,marks=()=>Object.keys(S.mk).filter(isMarked).map(Number).sort((a,b)=>S.mk[b]-S.mk[a]);
@@ -67,9 +67,10 @@ function merge(o){
   for(const[d,x]of Object.entries(o.days||{})){const y=S.days[d]||{c:0,s:0,n:0};S.days[d]={v:Math.max(y.v||0,+x.v||0),c:Math.max(y.c,+x.c||0),s:Math.max(y.s,+x.s||0),n:Math.max(y.n,+x.n||0)}}
   for(const[id,p]of Object.entries(o.plans||{})){const y=S.plans[id];if(PLANS[id]&&(!y||p.day>y.day||(p.day===y.day&&(+o.ts||0)>S.ts)))S.plans[id]={day:+p.day||0,on:String(p.on||''),at:+p.at||0}}
   for(const[g,x]of Object.entries(o.notes||{}))if(+g>=0&&+g<NV&&(+x.t||0)>(S.notes[g]?.t||0))S.notes[g]={c:+x.c||0,n:String(x.n||'').slice(0,2000),t:+x.t}; // empty note = removed
+  if(o.bm&&Number.isInteger(o.bm.g)&&o.bm.g<NV&&(+o.bm.t||0)>(S.bm?.t||0))S.bm={g:o.bm.g,t:+o.bm.t,p:PLANS[o.bm.p]?o.bm.p:''}; // g -1 = removed
   if(o.doneOn>S.doneOn)S.doneOn=String(o.doneOn);
   if((+o.ts||0)>S.ts){if('plan'in o)S.plan=PLANS[o.plan]?o.plan:'';const ok={fs:x=>x>=16&&x<=30,goal:x=>x>=1&&x<=240,theme:x=>['dark','light','auto'].includes(x),bg:x=>['all','open','off'].includes(x),auto:x=>['scroll','voice'].includes(x),pace:x=>x>=5&&x<=40,hint:x=>x===1,share:x=>!!x&&typeof x==='object'};for(const k in ok)if(ok[k](o[k]))S[k]=o[k];
-    const v=f(+o.v);if(v>=0&&v<NV)S.v=v;if(Array.isArray(o.last))S.last=o.last.map(g=>g>=0&&g<NV?f(g):-1);S.ts=Math.min(+o.ts,Date.now()+864e5);return true}}
+    const v=f(+o.v);if(v>=0&&v<NV)S.v=v;if(Array.isArray(o.last))S.last=o.last.map(g=>g>=0&&g<NV?f(g):-1);const w=o.back;S.back=w&&w.g>=0&&w.g<NV?{g:+w.g,p:PLANS[w.p]?w.p:'',a:!!w.a,n:+w.n||0}:null;S.ts=Math.min(+o.ts,Date.now()+864e5);return true}}
 try{merge(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 let ref=null,timer=0,dirty=false,busy=false,cloud='len v tomto zariadení',pulled=0;
 const pack=()=>JSON.stringify({...S,sec:Math.round(S.sec),read:enc()});
@@ -140,7 +141,8 @@ function render(){for(const[i,el]of live)if(i<pos-3||i>pos+4){drop(el);live.dele
   for(let i=clamp(pos-2);i<=clamp(pos+3);i++)if(!live.has(i)){const el=make(i);place(el,i);space.append(el);live.set(i,el);fit(el,i)}}
 const shiftTo=(p,ms)=>{space.style.transition=ms?`transform ${ms}ms cubic-bezier(.22,.8,.26,1)`:'none';space.style.transform=`translate3d(0,${-(p-origin)*H}px,0)`};
 const shown=()=>{const t=getComputedStyle(space).transform;return origin-(t==='none'?0:new DOMMatrix(t).m42)/H}; // where the cards are right now, also mid-turn
-function goPos(p){H=feed.clientHeight;if(!H)return;p=clamp(p);clearTimeout(rest);drag=null;finger=false;origin=p;
+function goPos(p){H=feed.clientHeight;if(!H)return;p=clamp(p);clearTimeout(rest);drag=null;finger=false;origin=p;$('#home').classList.toggle('jumped',!!S.back&&S.back.n<5); // room for the way back above the text
+  
   live.forEach(drop);live.clear();pos=settled=p;shiftTo(p,0);enter();render();backdrop();kick()}
 const redraw=()=>pos<0?0:goPos(pos);
 // free reading from a given text card; an unread book opens with its introduction
@@ -196,7 +198,7 @@ setInterval(()=>{const now=Date.now(),dt=now-tick;tick=now;
   if(now-touched<90000||speaking){const s=dt/1000,d=day(),was=d.s;S.sec+=s;d.s+=s;dirty=true;
     if(was<S.goal*60&&d.s>=S.goal*60){if(mode==='free'&&S.doneOn!==iso()){doneDue=true;if(!finger&&settled===pos)putDone()}else if(mode==='plan')toast('Dnešný cieľ máš splnený');save()}}
   // a verse counts only after its card was on screen long enough to be read
-  if(!spec&&!credited&&now-since>=Math.max(2000,CARDS[cur].len*25)){credited=true;let n=0;const b=BOOKS[CARDS[cur].b],was=b.read,had=nRead;for(const x of CARDS[cur].i)if(x.end)n+=setRead(x.g);day().c+=n;day().v=(day().v||0)+nRead-had;save();header();if(was<b.len&&b.read===b.len)toast(nRead===NV?'Prečítal si celú Bibliu':`Dočítaná kniha: ${b.name}`)}},1000);
+  if(!spec&&!credited&&now-since>=Math.max(2000,CARDS[cur].len*25)){credited=true;let n=0;const b=BOOKS[CARDS[cur].b],was=b.read,had=nRead;for(const x of CARDS[cur].i)if(x.end)n+=setRead(x.g);day().c+=n;day().v=(day().v||0)+nRead-had;if(S.back)S.back.n++;save();header();if(was<b.len&&b.read===b.len)toast(nRead===NV?'Prečítal si celú Bibliu':`Dočítaná kniha: ${b.name}`)}},1000);
 addEventListener('pointerdown',()=>touched=Date.now(),{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();if(dirty)save(true)}else{kick();if(ref&&Date.now()-pulled>30000)pull().catch(()=>{})}});
 addEventListener('pagehide',()=>dirty&&save(true));
@@ -207,7 +209,37 @@ function header(){if(cur<0)return;const k=CARDS[cur],b=BOOKS[k.b],c=b.ch[k.c],on
   const T=mode==='plan'?DECK.filter(x=>typeof x==='number'):0;
   $('#where').textContent=`${b.name} ${k.c+1}`;$('#ref').textContent=T?`Strana ${T.indexOf(cur)+1} z ${T.length}, deň ${planDay+1} z ${PLANS[S.plan].days}`:`Strana ${cur-c.c0+1} z ${c.c1-c.c0}, Biblia ${pct(sumPart())}`;
   $('#ava b').textContent=b.ab;$('#ava').style.setProperty('--p',part(b)+'%');$('#rail').hidden=$('#who').hidden=!!spec;
-  $('#mark').classList.toggle('on',on);$('#mark').setAttribute('aria-pressed',on)}
+  $('#mark').classList.toggle('on',on);$('#mark').setAttribute('aria-pressed',on);ribbon()}
+
+/* ---------- bookmark and the way back ----------
+   One red ribbon marks a page and stays there until it is moved. Besides that, every jump (saved, search, books)
+   remembers the page it started from, so the way back works even when nobody thought of the ribbon. */
+const BACKN=5; // after so many pages read at the new place it counts as the place where you read
+const at_=g=>`${BOOKS[VERSES[g].b].name} ${VERSES[g].c+1},${VERSES[g].n}`,bmCard=()=>S.bm&&S.bm.g>=0?cardOf(S.bm.g):-1;
+const backOn=()=>!!S.back&&cardOf(S.back.g)!==cur;
+function ribbon(){const c=bmCard(),e=$('#ribbon'),st=c<0?'none':c===cur?'here':'away';if(e.dataset.st!==st)e.dataset.st=st;
+  e.setAttribute('aria-label',st==='none'?'Vložiť záložku na túto stranu':st==='here'?'Záložka je na tejto strane':`Záložka: ${at_(S.bm.g)}`);
+  const b=$('#backto'),on=backOn()&&S.back.n<BACKN;b.hidden=!on;if(on)b.querySelector('span').textContent='Späť na '+at_(S.back.g)}
+// opens a verse; in the plan it was left in, if that day is still open
+function land(g,p,a){const st=S.plans[p],d=p&&p===S.plan&&st&&schedule(p)[st.day],v=VERSES[g];
+  if(d&&(st.on!==iso()||a)&&d.some(x=>x.b===v.b&&x.c===v.c)){st.at=g;ahead=!!a;goPlan()}else go(cardOf(g))}
+function jump(g,p,a){hush();const to=cardOf(g);
+  if(cur>=0&&to!==cur&&(!S.back||S.back.n>=BACKN))S.back={g:CARDS[cur].i[0].g,p:mode==='plan'?S.plan:'',a:ahead,n:0};
+  if(S.back&&cardOf(S.back.g)===to)S.back=null;
+  open('home');land(g,p,a);save()}
+const goBack=()=>{const b=S.back;if(!b)return;S.back=null;hush();open('home');land(b.g,b.p,b.a);save()};
+function putMark(){if(cur<0)return;S.bm={g:CARDS[cur].i[0].g,t:Date.now(),p:mode==='plan'?S.plan:''};save();header();toast('Záložka je na '+at_(S.bm.g))}
+function markSheet(){hush();const el=$('#sheet'),here=bmCard()===cur,back=backOn()&&cardOf(S.back.g)!==bmCard();
+  el.innerHTML=`<div role="dialog" aria-label="Záložka" class="menu"><div class="list">${here?'':`<button data-a="go"><span>Ísť na záložku</span><em>${esc(at_(S.bm.g))}</em></button><button data-a="put"><span>Presunúť záložku sem</span><em>${esc(at_(CARDS[cur].i[0].g))}</em></button>`}${back?`<button data-a="back"><span>Späť, kde si čítal</span><em>${esc(at_(S.back.g))}</em></button>`:''}<button data-a="del"><span>Odstrániť záložku</span></button></div><button class="go" data-a="x">Zavrieť</button></div>`;
+  el.hidden=false;el.onclick=e=>{const a=e.target===el?'x':e.target.closest('button')?.dataset.a;if(!a)return;el.hidden=true;el.innerHTML='';
+    if(a==='go')jump(S.bm.g,S.bm.p);else if(a==='put')putMark();else if(a==='back')goBack();else if(a==='del'){S.bm={g:-1,t:Date.now(),p:''};save();header()}kick()}}
+{const e=$('#ribbon'),i=e.querySelector('i');let y0=null,d=0,skip=0;
+  e.onclick=()=>{if(Date.now()-skip<500)return;bmCard()<0?putMark():markSheet()};$('#backto').onclick=goBack;
+  // pulling the ribbon down leaves it on this page
+  e.addEventListener('touchstart',v=>{v.stopPropagation();y0=v.touches.length>1?null:v.touches[0].clientY;d=0},{passive:true});
+  e.addEventListener('touchmove',v=>{v.stopPropagation();v.preventDefault();if(y0===null||e.dataset.st==='here')return;d=Math.max(0,Math.min(110,v.touches[0].clientY-y0));e.classList.toggle('pull',d>6);i.style.setProperty('--d',d+'px')},{passive:false});
+  const end=v=>{v.stopPropagation();e.classList.remove('pull');i.style.removeProperty('--d');if(d>6)skip=Date.now();if(d>36&&v.type==='touchend')putMark();y0=null;d=0};
+  e.addEventListener('touchend',end);e.addEventListener('touchcancel',end)}
 
 /* ---------- actions ---------- */
 let tt=0;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2200)}
@@ -411,7 +443,7 @@ function open(p,book){const top=tab===p&&(p==='set'||p==='plans')?page.scrollTop
 let shelf='mk';
 function saved(){const N=Object.entries(S.notes).filter(([,x])=>shelf==='no'?x.n:x.c).sort((a,b)=>b[1].t-a[1].t),M=marks();
   const list=shelf==='mk'?M.map(g=>{const k=CARDS[cardOf(g)];return`<button class="hit" data-g="${g}"><b>${esc(refOf(k))}</b><span>${esc(k.i.map(x=>x.t).join(' '))}</span></button>`}):N.map(([g,x])=>{const v=VERSES[g];return`<button class="hit ${x.c?'c'+x.c:''}" data-g="${g}"><b>${esc(BOOKS[v.b].name)} ${v.c+1},${esc(v.n)}</b>${x.n?`<em>${esc(x.n)}</em>`:''}<span>${esc(v.t)}</span></button>`});
-  return top_('Uložené')+seg('shelf',[['mk','Srdiečka'],['hl','Zvýraznené'],['no','Poznámky']],shelf)+(list.join('')||`<p class="empty" style="margin-top:22px">${{mk:'Keď ťa niečo zaujme, ťukni na text dvakrát.',hl:'Podrž prst na verši a vyber farbu.',no:'Podrž prst na verši a napíš, prečo ťa zaujal.'}[shelf]}</p>`)}
+  return top_('Uložené')+(bmCard()<0?'':`<div class="list bmrow"><button data-bm><i></i><span>Záložka</span><em>${esc(at_(S.bm.g))}</em>${CHEV}</button></div>`)+seg('shelf',[['mk','Srdiečka'],['hl','Zvýraznené'],['no','Poznámky']],shelf)+(list.join('')||`<p class="empty" style="margin-top:22px">${{mk:'Keď ťa niečo zaujme, ťukni na text dvakrát.',hl:'Podrž prst na verši a vyber farbu.',no:'Podrž prst na verši a napíš, prečo ťa zaujal.'}[shelf]}</p>`)}
 function plans(){const item=id=>{const P=PLANS[id],st=S.plans[id],on=S.plan===id,len=schedule(id).flat().reduce((s,c)=>s+c.len,0),end=st&&st.day>=P.days;
     return`<button data-plan="${id}" class="${on?'on':''}" aria-pressed="${on}"><i></i><span><b>${P.name}</b><small>${P.about} Asi ${mins(len/P.days)} denne.</small>${st&&st.day?`<small class="n">${end?'Dokončený':`Prečítané dni: ${st.day} z ${P.days}`}</small>`:''}</span></button>`};
   return sub('Plán čítania','from')+`<div class="pick"><button data-plan="" class="${S.plan?'':'on'}" aria-pressed="${!S.plan}"><i></i><span><b>Voľné čítanie</b><small>Čítaš, čo chceš, bez denného rozpisu.</small></span></button>${Object.keys(PLANS).map(item).join('')}</div>
@@ -457,7 +489,7 @@ page.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.datas
   else if(d.part){part2=+d.part;$('#res').innerHTML=grid()}else if(d.shelf){shelf=d.shelf;open('saved')}
   else if('plan'in d){const id=d.plan,st=S.plans[id];if(id&&(!st||(st.day>=PLANS[id].days&&S.plan!==id)))S.plans[id]={day:0,on:'',at:0};const was=S.plan;S.plan=id;ahead=false;save();if(was!==id){if(id)goPlan();else go(cardOf(S.v))}open('plans')}
   else if('start'in d||'today'in d){open('home');if(S.plan&&(mode!=='plan'||'today'in d))goPlan()}
-  else if('g'in d){open('home');go(cardOf(+d.g));save()}
+  else if('bm'in d)jump(S.bm.g,S.bm.p);else if('g'in d)jump(+d.g)
   else if(d.bg){S.bg=d.bg;save();redraw();open('set')}
   else if(d.auto){S.auto=d.auto;if(d.auto==='voice'&&!Lili)sample();else quiet();save();open('set')}
   else if(d.pace){S.pace=+d.pace;save();open('set')}
