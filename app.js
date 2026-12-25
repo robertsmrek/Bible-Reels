@@ -459,6 +459,17 @@ $('#share').onclick=()=>{buzz(8);spring($('#share svg'),.8,1.15);studio()};
 
 // highlights and notes: pencil button, or hold a finger on a verse
 const COLORS=['Bez farby','Žltá','Zelená','Modrá','Ružová'];
+// the panel sits at the bottom; while writing it rides on top of the keyboard (iOS lays the keyboard over the page)
+function lift(){const e=$('#sheet'),v=window.visualViewport;if(!v||e.hidden||e.className.includes('studio'))return;const gap=$('#app').getBoundingClientRect().bottom-v.offsetTop-v.height,up=typing()&&gap>120?gap:0;
+  e.style.setProperty('--kb',up+'px');e.style.setProperty('--room',(up?v.height:$('#app').clientHeight)+'px');e.classList.toggle('kbd',up>0)}
+for(const n of['resize','scroll'])window.visualViewport?.addEventListener(n,lift);
+addEventListener('focusin',()=>setTimeout(lift,60));addEventListener('focusout',()=>setTimeout(lift,80));
+// panels are closed by pulling them down, like in any app
+{const e=$('#sheet');let y=null,x=0,d=0,p=null,on=false;
+  e.addEventListener('touchstart',v=>{y=null;if(v.touches.length>1||e.className.includes('studio')||e.classList.contains('deaf')||v.target===e||v.target.closest('textarea,input'))return;p=e.firstElementChild;if(!p||p.scrollTop>0)return;y=v.touches[0].clientY;x=v.touches[0].clientX;d=0;on=false},{passive:true});
+  e.addEventListener('touchmove',v=>{if(y===null)return;const a=v.touches[0].clientY-y,b=Math.abs(v.touches[0].clientX-x);if(!on){if(Math.abs(a)<8&&b<8)return;if(a<=0||b>a){y=null;return}on=true}v.preventDefault();d=Math.max(0,a);p.style.transition='none';p.style.transform=`translateY(${d}px)`},{passive:false});
+  const end=v=>{if(y===null||!on){y=null;return}y=null;on=false;const q=p;if(d>90&&v.type==='touchend'){q.style.transition='transform .18s ease-in';q.style.transform='translateY(110%)';setTimeout(()=>{if(q.isConnected&&!e.hidden)e.click()},still.matches?0:170)}else{q.style.transition='transform .22s ease-out';q.style.transform=''}};
+  e.addEventListener('touchend',end);e.addEventListener('touchcancel',end)}
 function noteSheet(g,held){hush();const L=[...new Set(CARDS[tab==='saved'?cardOf(g):cur].i.map(x=>x.g))],el=$('#sheet');let born=0;if(!L.includes(g))g=L[0];
   const put=o=>{const y=S.notes[g]||{c:0,n:''};S.notes[g]={c:y.c||0,n:y.n||'',k:y.k||[],...o,t:Date.now()};save()};let adding=false;
   const draw=()=>{const y=S.notes[g]||{c:0,n:''},v=VERSES[g],mine=y.k||[],all=[...new Set([...mine,...allTags().map(x=>x[0])])];el.innerHTML=`<div role="dialog" aria-label="Zvýrazniť a poznámka" class="note">${L.length>1?`<div class="chips">${L.map(x=>`<button data-v="${x}" class="${x===g?'on':''}" aria-pressed="${x===g}" aria-label="Verš ${esc(VERSES[x].n)}">${esc(VERSES[x].n)}</button>`).join('')}</div>`:''}
@@ -466,7 +477,7 @@ function noteSheet(g,held){hush();const L=[...new Set(CARDS[tab==='saved'?cardOf
     <textarea aria-label="Poznámka" maxlength="2000" placeholder="Poznámka k veršu ${esc(BOOKS[v.b].name)} ${v.c+1},${esc(v.n)}">${esc(y.n||'')}</textarea><div class="tags">${all.map(k=>`<button data-k="${esc(k)}" class="${mine.includes(k)?'on':''}" aria-pressed="${mine.includes(k)}">${esc(k)}</button>`).join('')}${adding?'':'<button data-k="" class="new">+ Štítok</button>'}</div>${adding?'<form class="newtag"><input type="text" maxlength="30" enterkeyhint="done" autocomplete="off" placeholder="Napr. modlitba, útecha" aria-label="Názov štítka"><button>Pridať</button></form>':''}<button class="go main" data-a="x">Hotovo</button></div>`;
     el.querySelector('textarea').oninput=e=>put({n:e.target.value});const f=el.querySelector('.newtag');if(f)f.onsubmit=e=>{e.preventDefault();addTag()}};
   const addTag=()=>{const i=el.querySelector('.newtag input'),k=tagsOf([i?.value])[0];adding=false;if(k){const m=S.notes[g]?.k||[],have=allTags().find(x=>norm(x[0])===norm(k));put({k:tagsOf([...m,have?have[0]:k])})}draw()};
-  draw();el.className='up';el.hidden=false;
+  draw();el.className='low';el.hidden=false;anim(el.firstElementChild,[{transform:'translateY(60%)'},{transform:'none'}],260,{easing:'cubic-bezier(.2,.8,.25,1)'});lift();
   // opened by holding: the finger is still down over the panel, so the panel stays deaf until it is lifted
   if(held){el.classList.add('deaf');born=Infinity;const up=()=>{removeEventListener('touchend',up,true);removeEventListener('touchcancel',up,true);born=Date.now();setTimeout(()=>el.classList.remove('deaf'),120)};addEventListener('touchend',up,true);addEventListener('touchcancel',up,true)}
   el.onclick=e=>{if(Date.now()-born<250)return;const d=e.target.dataset;if(e.target===el||d.a==='x'){if(adding)addTag();el.hidden=true;el.innerHTML='';el.className='';redraw();if(tab==='saved')open('saved')}else if('k'in d){if(!d.k){adding=true;draw();el.querySelector('.newtag input').focus()}else{const m=S.notes[g]?.k||[];put({k:m.includes(d.k)?m.filter(x=>x!==d.k):[...m,d.k]});buzz(8);draw()}}else if(d.v){if(adding)addTag();g=+d.v;draw()}else if(d.c){put({c:+d.c});draw();buzz(8);spring(el.querySelector('.dots .on'),.8,1.2)}}}

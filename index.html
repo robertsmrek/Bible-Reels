@@ -149,7 +149,7 @@ h4{font-size:15px;font-weight:700;margin:28px 0 14px}
 .week i{display:block;background:var(--line);border-radius:5px;min-height:4px}.week .ok i{background:var(--acc)}.week .now{color:var(--fg)}
 .seg{display:flex;background:var(--tile);border-radius:12px;padding:3px}
 .seg button{flex:1;min-height:42px;border-radius:10px;font-weight:600;font-size:14px;color:var(--mut)}.seg .on{background:var(--bg);color:var(--fg)}.seg.act button{color:var(--fg)}
-textarea{width:100%;height:84px;margin:12px 0;background:var(--tile);border-radius:12px;padding:12px;font-size:16px}
+textarea{outline:none;resize:none;width:100%;height:84px;margin:12px 0;background:var(--tile);border-radius:12px;padding:12px;font-size:16px}
 .seg+.hit{margin-top:14px}
 .hit em{display:block;font-style:normal;font-size:16px;line-height:1.42;margin-bottom:6px;white-space:pre-wrap}
 .hit[class*=" c"]{border-left:3px solid;padding-left:12px}.hit.c1{border-left-color:#f5b942}.hit.c2{border-left-color:#4abe78}.hit.c3{border-left-color:#4a90f5}.hit.c4{border-left-color:#f55a8c}
@@ -190,7 +190,8 @@ textarea{width:100%;height:84px;margin:12px 0;background:var(--tile);border-radi
 /* share sheet */
 #sheet{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.6);display:flex;flex-direction:column;justify-content:flex-end}
 #sheet>div{background:var(--tile);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + var(--sab));animation:up .22s ease-out}
-#sheet.up{justify-content:flex-start}#sheet.up>div{border-radius:0 0 20px 20px;padding:calc(18px + var(--sat)) 18px 18px;animation:none}
+#sheet>div:not(.studio-in){max-height:calc(var(--room,100%) - var(--sat) - 8px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}#sheet>div:not(.studio-in)::before{content:"";display:block;flex:none;width:38px;height:5px;border-radius:3px;background:var(--mut);opacity:.45;margin:-8px auto 13px}
+#sheet.low>div{animation:none}#sheet.kbd{padding-bottom:var(--kb)}#sheet.kbd>div{padding-bottom:14px}#sheet.kbd .quote{-webkit-line-clamp:1}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.chips button{min-width:44px;height:36px;padding:0 12px;border-radius:18px;background:var(--line);font-weight:600;font-size:14px}.chips .on{background:var(--fg);color:var(--bg)}
 #sheet .quote{text-align:left;color:var(--mut);font-size:15px;line-height:1.42;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .dots{display:flex;gap:10px}.dots button{width:44px;height:44px;border-radius:50%;border:3px solid var(--tile);box-shadow:0 0 0 2px transparent}.dots .on{box-shadow:0 0 0 2px var(--fg)}.d0{background:linear-gradient(135deg,var(--line) 47%,var(--fg) 47% 53%,var(--line) 53%)}.d1{background:#f5b942}.d2{background:#4abe78}.d3{background:#4a90f5}.d4{background:#f55a8c}
