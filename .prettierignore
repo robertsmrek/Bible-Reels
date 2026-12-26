@@ -1,0 +1,6 @@
+node_modules
+hlas/ort.wasm.min.js
+hlas/*.json
+index.html
+*.md
+tests/structure.json

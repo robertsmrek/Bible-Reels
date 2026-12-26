@@ -1,0 +1,11 @@
+{
+  "pronunciation": "vyslovnost-c2475c083d.enc",
+  "files": {
+    "lili.json": 1593,
+    "lili.onnx": 31976589,
+    "ort-wasm-simd.wasm": 10595041,
+    "ort.wasm.min.js": 142930,
+    "worker.js": 2958,
+    "vyslovnost-c2475c083d.enc": 1734159
+  }
+}

@@ -1,0 +1,203 @@
+/* Menus in panels and the sharing studio. */
+#sheet .menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#sheet .menu .list {
+  background: var(--line);
+}
+#sheet .menu .list button + button {
+  box-shadow: inset 0 1px var(--tile);
+}
+#sheet .menu .go {
+  margin: 0;
+}
+#sheet.studio {
+  background: var(--bg);
+}
+#sheet.studio > div {
+  flex: 1;
+  min-height: 0;
+  border-radius: 0;
+  background: var(--bg);
+  animation: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(var(--sat) + 6px) 16px calc(var(--sab) + 10px);
+}
+.studio-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.studio-bar .icon {
+  margin: 0 auto 0 -10px;
+}
+.studio-bar .btn {
+  background: var(--tile);
+}
+.studio-bar .main {
+  background: var(--fg);
+}
+.view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.view canvas,
+#sheet .view img {
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+  border-radius: 12px;
+  border: 0;
+  touch-action: none;
+  box-shadow: 0 0 0 1px var(--line);
+  background: repeating-conic-gradient(#6b6b70 0 25%, #55555a 0 50%) 0 0/22px 22px;
+}
+.controls {
+  height: 216px;
+  flex: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.controls .empty {
+  font-size: 14px;
+  padding: 6px 0;
+}
+#sheet .controls p {
+  text-align: left;
+  margin: 0;
+}
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+}
+.option-row > span {
+  flex: none;
+  width: 86px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.options {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px 2px;
+}
+.options::-webkit-scrollbar,
+.controls::-webkit-scrollbar {
+  display: none;
+}
+.options button {
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  background: var(--tile);
+  font-size: 15px;
+  font-weight: 600;
+}
+.options .on {
+  background: var(--fg);
+  color: var(--bg);
+}
+.options .swatch {
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 4px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--line);
+  background-clip: padding-box !important;
+  color: var(--fg);
+}
+.options .swatch.on {
+  box-shadow: 0 0 0 2.5px var(--fg);
+}
+.options .swatch.auto {
+  background: var(--tile);
+  color: var(--fg);
+}
+.options .swatch.pic {
+  background: radial-gradient(circle at 60% 35%, #fff1c9, #f5b942 18%, #6b3a08 50%, #000 85%);
+}
+.options .swatch.clear {
+  background: repeating-conic-gradient(#8a8a90 0 25%, #4a4a4f 0 50%) 0 0/14px 14px;
+}
+.option-row input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--fg);
+}
+#sheet .menu .list :is(.tic-wrap button, .tic-wrap + button) {
+  box-shadow: inset 0 1px var(--tile);
+}
+.verse-picker {
+  display: none;
+}
+#sheet .studio-in:not(.picking) > .go {
+  display: none;
+}
+.picking .view,
+.picking .tabs,
+.picking .controls,
+.picking .studio-bar .btn {
+  display: none !important;
+}
+.picking > .go {
+  display: block;
+  flex: none;
+  margin: 0;
+}
+.picking .verse-picker {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.verse-picker h4 {
+  margin: 18px 0 8px;
+}
+.verse-picker h4:first-child {
+  margin-top: 0;
+}
+.verse-picker button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 19px;
+  line-height: 1.42;
+  font-weight: 600;
+  color: var(--mut);
+  border-radius: 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.verse-picker .on {
+  color: var(--fg);
+  background: var(--tile);
+}
+.verse-picker button:not(.on) + .on,
+.verse-picker h4 + .on {
+  border-radius: 14px 14px 0 0;
+}
+@media (max-height: 700px) {
+  .controls {
+    height: 172px;
+  }
+}

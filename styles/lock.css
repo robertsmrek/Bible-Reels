@@ -1,0 +1,47 @@
+/* Password screen. It is created by start.js. */
+#lock {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: #000;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px;
+}
+#lock > * {
+  width: 100%;
+  max-width: 372px;
+  margin-left: auto;
+  margin-right: auto;
+}
+#lock h2 {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin-bottom: 8px;
+}
+#lock p {
+  color: #98989f;
+  font-size: 15px;
+  line-height: 1.45;
+  margin-bottom: 20px;
+}
+#lock input {
+  height: 50px;
+  border-radius: 12px;
+  background: #161618;
+  padding: 0 14px;
+  font-size: 16px;
+  width: 100%;
+}
+#lock button {
+  height: 50px;
+  border-radius: 12px;
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+  width: 100%;
+  margin-top: 10px;
+}

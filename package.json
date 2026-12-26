@@ -1,0 +1,23 @@
+{
+  "name": "bible-reels",
+  "version": "25.0.0",
+  "private": true,
+  "description": "Čítačka Biblie po kartách. Bez bundlera: prehliadač načíta priamo súbory z repozitára.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 tools/serve.py --sample",
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "python3 -m pytest tests/e2e",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "build": "python3 tools/build_sw.py",
+    "build:claude": "node tools/build_claude.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.0.0",
+    "globals": "^16.0.0",
+    "prettier": "^3.0.0"
+  }
+}

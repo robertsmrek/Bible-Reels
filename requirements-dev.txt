@@ -1,0 +1,7 @@
+cryptography
+pytest
+playwright
+ruff
+# len pre tools/build_icons.py: cairosvg
+# len pre tools/build_pronunciation.py: piper-tts
+# len pre tools/text_import/parse_pdf.py: pymupdf

@@ -1,0 +1,236 @@
+/**
+ * Topics on the Discover page.
+ * - verses: references by the abbreviations and verse numbers of this translation, separated by semicolons
+ * - picture: name of a motif from src/art/motifs.js
+ * - kind: 'feeling' or 'theme' (two separate rows on the page)
+ */
+export const TOPICS = [
+  {
+    name: 'Strach',
+    kind: 'feeling',
+    picture: 'ohen',
+    verses: 'Iz 41,10;Ž 23,4;Ž 27,1;Joz 1,9;Mt 14,27;2Tim 1,7;1Jn 4,18;Ž 56,4;Dt 31,6',
+  },
+  {
+    name: 'Úzkosť',
+    kind: 'feeling',
+    picture: 'vietor',
+    verses: 'Flp 4,6-7;1Pt 5,7;Mt 6,25;Mt 6,34;Mt 11,28;Ž 94,19;Ž 55,23;Jn 14,27',
+  },
+  {
+    name: 'Smútok',
+    kind: 'feeling',
+    picture: 'hviezdy',
+    verses: 'Ž 34,19;Mt 5,4;Jn 11,25;Ž 147,3;2Kor 1,3-4;Iz 43,2;Ž 30,6;Zjv 21,4',
+  },
+  {
+    name: 'Samota',
+    kind: 'feeling',
+    picture: 'pust',
+    verses: 'Mt 28,20;Ž 139,7;Dt 31,8;Ž 27,10;Iz 49,15;Jn 14,18;Ž 68,7;Gn 2,18',
+  },
+  {
+    name: 'Hnev',
+    kind: 'feeling',
+    picture: 'ohen',
+    verses: 'Ef 4,26-27;Jak 1,19-20;Prís 15,1;Ž 37,8;Kol 3,8;Prís 14,29;Rim 12,19',
+  },
+  {
+    name: 'Únava',
+    kind: 'feeling',
+    picture: 'more',
+    verses: 'Mt 11,28;Gal 6,9;Ž 127,2;2Kor 4,16;Ž 62,2;Mk 6,31;Iz 40,31',
+  },
+  {
+    name: 'Vina',
+    kind: 'feeling',
+    picture: 'dazd',
+    verses: 'Ž 51,3;Rim 8,1;Ž 32,5;Mich 7,18;Lk 15,7;Ez 36,26;Iz 43,25;Jn 8,11',
+  },
+  {
+    name: 'Pochybnosti',
+    kind: 'feeling',
+    picture: 'vietor',
+    verses: 'Mk 9,24;Ž 13,2;Mt 14,31;Jn 20,27;Iz 55,8;Hab 1,2;Ž 73,2',
+  },
+  {
+    name: 'Sklamanie',
+    kind: 'feeling',
+    picture: 'pust',
+    verses: 'Ž 118,8;Ž 42,12;Job 1,21;Gn 50,20;Jn 16,20;Rim 8,28;Iz 55,8',
+  },
+  {
+    name: 'Choroba',
+    kind: 'feeling',
+    picture: 'struny',
+    verses: 'Ž 41,4;Jak 5,14-15;Mt 8,17;Jer 17,14;Ž 6,3;2Kor 4,17;Sir 38,9',
+  },
+  {
+    name: 'Závisť',
+    kind: 'feeling',
+    picture: 'kopije',
+    verses: 'Prís 14,30;Jak 3,16;Gal 5,26;Ž 37,1;Flp 2,3;Kaz 4,4;Rim 12,15',
+  },
+  {
+    name: 'Radosť',
+    kind: 'feeling',
+    picture: 'svetlo',
+    verses: 'Flp 4,4;Ž 16,11;Jn 15,11;1Pt 1,8;Ž 126,5;Sof 3,17;Lk 10,20;Neh 8,10',
+  },
+  {
+    name: 'Nádej',
+    kind: 'theme',
+    picture: 'svetlo',
+    verses: 'Jer 29,11;Rim 15,13;Iz 40,31;Nár 3,22;Rim 8,28;Ž 42,6;Rim 5,5;Zjv 21,4',
+  },
+  {
+    name: 'Pokoj',
+    kind: 'theme',
+    picture: 'more',
+    verses: 'Jn 16,33;Ž 4,9;Iz 26,3;Flp 4,7;Ž 46,11;Mt 5,9;Nm 6,24-26;Jn 14,27',
+  },
+  {
+    name: 'Láska',
+    kind: 'theme',
+    picture: 'kruhy',
+    verses: '1Kor 13,4-7;Jn 3,16;1Jn 4,7;Jn 13,34;Rim 8,38-39;Jn 15,13;Pies 8,6;1Jn 4,16',
+  },
+  {
+    name: 'Odpustenie',
+    kind: 'theme',
+    picture: 'dazd',
+    verses: '1Jn 1,9;Ž 103,12;Kol 3,13;Mt 6,14;Mt 18,21-22;Lk 6,37;Iz 1,18;Ef 4,32',
+  },
+  {
+    name: 'Sila',
+    kind: 'theme',
+    picture: 'hory',
+    verses: 'Flp 4,13;Iz 40,29-31;2Kor 12,9;Ž 46,2;Ef 6,10;Ž 121,1-2;Neh 8,10;Ž 18,3',
+  },
+  {
+    name: 'Viera',
+    kind: 'theme',
+    picture: 'kriz',
+    verses: 'Hebr 11,1;Mk 9,24;Mt 17,20;Rim 10,17;Jak 2,17;Prís 3,5;2Kor 5,7;Jn 20,29',
+  },
+  {
+    name: 'Modlitba',
+    kind: 'theme',
+    picture: 'struny',
+    verses: 'Mt 6,9-13;Mt 7,7;1Sol 5,16-18;Jak 5,16;Mk 11,24;Ž 145,18;Lk 18,1;Rim 8,26',
+  },
+  {
+    name: 'Vďačnosť',
+    kind: 'theme',
+    picture: 'obilie',
+    verses: '1Sol 5,18;Ž 118,24;Ž 107,1;Kol 3,15;Ž 100,4;Ef 5,20;Jak 1,17;Lk 17,15-16',
+  },
+  {
+    name: 'Múdrosť',
+    kind: 'theme',
+    picture: 'chram',
+    verses: 'Jak 1,5;Prís 9,10;Prís 16,9;Kaz 3,1;Múd 6,12;Prís 4,23;Mt 7,24;Prís 3,5',
+  },
+  {
+    name: 'Rodina',
+    kind: 'theme',
+    picture: 'strom',
+    verses: 'Ex 20,12;Joz 24,15;Prís 22,6;Ef 6,4;Ž 127,3;Rút 1,16',
+  },
+  {
+    name: 'Dôvera',
+    kind: 'theme',
+    picture: 'hory',
+    verses: 'Ž 37,5;Jer 17,7;Ž 20,8;Ž 125,1;Iz 12,2;Ž 9,11;Ž 131,2;Prís 3,5',
+  },
+  {
+    name: 'Rozhodovanie',
+    kind: 'theme',
+    picture: 'hviezdy',
+    verses: 'Prís 3,5-6;Ž 32,8;Prís 16,9;Iz 30,21;Ž 25,4;Ž 119,105;Prís 15,22;Jak 1,5',
+  },
+  {
+    name: 'Priateľstvo',
+    kind: 'theme',
+    picture: 'strom',
+    verses: 'Prís 17,17;Sir 6,14-15;Jn 15,15;Prís 27,17;Kaz 4,9-10;Prís 18,24;1Sam 18,3;Sir 9,14',
+  },
+  {
+    name: 'Manželstvo',
+    kind: 'theme',
+    picture: 'kruhy',
+    verses: 'Gn 2,24;Mt 19,6;Ef 5,25;1Kor 13,7;Prís 18,22;Kol 3,14;Tob 8,7',
+  },
+  {
+    name: 'Trpezlivosť',
+    kind: 'theme',
+    picture: 'obilie',
+    verses: 'Rim 12,12;Jak 5,7-8;Ž 37,7;Rim 5,3-4;Prís 16,32;Ž 40,2;Hebr 10,36',
+  },
+  {
+    name: 'Pokora',
+    kind: 'theme',
+    picture: 'pust',
+    verses: 'Mich 6,8;Flp 2,3;Mt 23,12;1Pt 5,6;Jak 4,6;Mt 11,29;Prís 11,2;Sir 3,20',
+  },
+  {
+    name: 'Pokušenie',
+    kind: 'theme',
+    picture: 'kopije',
+    verses: '1Kor 10,13;Mt 26,41;Jak 4,7;Jak 1,12;Hebr 4,15;1Pt 5,8;Ž 119,11;Gal 5,16',
+  },
+  {
+    name: 'Práca',
+    kind: 'theme',
+    picture: 'obilie',
+    verses: 'Kol 3,23;Prís 16,3;2Sol 3,10;Ž 90,17;Kaz 3,13;Prís 6,6;1Kor 10,31;Ž 127,1',
+  },
+  {
+    name: 'Peniaze',
+    kind: 'theme',
+    picture: 'chram',
+    verses: 'Mt 6,24;Mt 6,19-21;1Tim 6,10;Hebr 13,5;Prís 11,28;Lk 12,15;Mk 12,43-44;Kaz 5,9',
+  },
+  {
+    name: 'Slová',
+    kind: 'theme',
+    picture: 'vietor',
+    verses: 'Prís 18,21;Ef 4,29;Jak 3,5;Ž 141,3;Prís 12,18;Mt 12,36;Prís 25,11;Kol 4,6',
+  },
+  {
+    name: 'Služba',
+    kind: 'theme',
+    picture: 'kriz',
+    verses: 'Mk 10,45;Gal 5,13;Mt 25,40;1Pt 4,10;Jn 13,14-15;Iz 58,7;Hebr 13,16;Rim 12,10',
+  },
+  {
+    name: 'Duch Svätý',
+    kind: 'theme',
+    picture: 'ohen',
+    verses: 'Jn 14,26;Gal 5,22-23;Sk 1,8;1Kor 3,16;Rim 8,14;Ez 36,27;Joel 3,1;Lk 11,13',
+  },
+  {
+    name: 'Večný život',
+    kind: 'theme',
+    picture: 'svetlo',
+    verses: 'Jn 11,25-26;Jn 14,2-3;1Kor 15,55;Flp 3,20;1Sol 4,14;Múd 3,1;2Tim 4,7;Rim 6,23',
+  },
+  {
+    name: 'Príroda',
+    kind: 'theme',
+    picture: 'strom',
+    verses: 'Ž 8,4-5;Ž 19,2;Ž 104,24;Mt 6,28-29;Job 12,7;Gn 1,31;Ž 148,3;Rim 1,20',
+  },
+  {
+    name: 'Na dobré ráno',
+    kind: 'theme',
+    picture: 'svetlo',
+    verses: 'Ž 143,8;Nár 3,22-23;Ž 5,4;Ž 90,14;Ž 118,24;Mk 1,35;Ž 57,9;Ž 63,2',
+  },
+  {
+    name: 'Na dobrú noc',
+    kind: 'theme',
+    picture: 'hviezdy',
+    verses: 'Ž 4,9;Ž 3,6;Ž 63,7;Prís 3,24;Ž 91,1;Ž 121,3-4;Ž 16,7;Lk 2,29',
+  },
+];
