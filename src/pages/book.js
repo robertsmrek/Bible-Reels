@@ -27,6 +27,7 @@ function chapterHtml(chapter, index) {
 
 export const bookPage = {
   tab: 'library',
+  parent: 'library',
   html(index) {
     bookIndex = index;
     const book = BOOKS[index];

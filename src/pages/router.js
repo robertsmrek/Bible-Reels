@@ -8,11 +8,13 @@ import { onFeedResized } from '../reader/pager.js';
 import { startMovement } from '../reader/pictures.js';
 import { resumeCard } from '../reader/reading-time.js';
 import { session } from '../reader/session.js';
+import { updateHistory } from './back-button.js';
 import { stopDrawing } from './parts.js';
 
 /**
  * @typedef {object} Page
  * @property {string} tab            button of the tab bar that is lit
+ * @property {string | (() => string)} [parent] page one level up, the reading screen by default
  * @property {(argument?: any) => string} html
  * @property {(argument?: any) => void} [onOpen]  after the HTML is in the document
  * @property {(next: string) => void} [onLeave]   before another page (or the same one again) is drawn
@@ -23,6 +25,12 @@ import { stopDrawing } from './parts.js';
 const pages = {};
 export const registerPages = (all) => Object.assign(pages, all);
 
+/** The page to which the back button leads. */
+export function parentOf(name) {
+  const { parent = 'home' } = pages[name];
+  return typeof parent === 'function' ? parent() : parent;
+}
+
 /** @param {any} [argument] for `book` the index of the book */
 export function openPage(name, argument) {
   const previous = session.page;
@@ -30,6 +38,7 @@ export function openPage(name, argument) {
   if (!page.hidden) pages[previous]?.onLeave?.(name);
   if (name === 'plans' && previous !== 'plans') session.pageBeforePlans = previous;
   session.page = name;
+  updateHistory();
   stopDrawing();
   const tab = pages[name]?.tab || name;
   for (const button of document.querySelectorAll('nav button')) {

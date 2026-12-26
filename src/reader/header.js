@@ -1,10 +1,10 @@
 /** The line under the text: where the user is and how much is read. */
 import { $ } from '../lib/dom.js';
 import { formatPercent } from '../lib/format.js';
-import { isHearted } from '../state/notes.js';
+import { hasHeart } from '../state/notes.js';
 import { biblePercent, bookPercent } from '../state/reading.js';
 import { state } from '../state/state.js';
-import { BOOKS, CARDS, firstVerseOf, isBiblical } from '../text/library.js';
+import { BOOKS, CARDS, isBiblical } from '../text/library.js';
 import { PLANS } from '../text/plans.js';
 import { updateBookmark } from './bookmark.js';
 import { session, textCardsInDeck } from './session.js';
@@ -35,8 +35,8 @@ export function updateHeader() {
   $('#ava').style.setProperty('--p', `${bookPercent(book)}%`);
   $('#rail').hidden = $('#who').hidden = !!session.special;
 
-  const hasHeart = isHearted(firstVerseOf(session.card));
-  $('#mark').classList.toggle('on', hasHeart);
-  $('#mark').setAttribute('aria-pressed', hasHeart);
+  const isOn = hasHeart(session.card);
+  $('#mark').classList.toggle('on', isOn);
+  $('#mark').setAttribute('aria-pressed', isOn);
   updateBookmark();
 }

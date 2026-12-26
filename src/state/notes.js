@@ -1,4 +1,5 @@
 /** Hearts, highlights, notes and labels of verses. */
+import { CARDS } from '../text/library.js';
 import { state } from './state.js';
 
 const MAX_LABELS = 12;
@@ -6,10 +7,19 @@ export const MAX_LABEL_LENGTH = 30;
 
 export const HIGHLIGHT_NAMES = ['Bez farby', 'Žltá', 'Zelená', 'Modrá', 'Ružová'];
 
-export const isHearted = (verse) => state.hearts[verse] > 0;
+const isHearted = (verse) => state.hearts[verse] > 0;
 
 /** Negative time = removed; it is kept so that the removal also reaches other devices. */
-export const setHeart = (verse, on) => (state.hearts[verse] = on ? Date.now() : -Date.now());
+const setHeart = (verse, on) => (state.hearts[verse] = on ? Date.now() : -Date.now());
+
+/** A heart belongs to a whole card. It is stored under its first verse, or another one if the cards were cut anew. */
+export const hasHeart = (card) => CARDS[card].parts.some((part) => isHearted(part.verse));
+
+export function toggleHeart(card, on) {
+  const verses = CARDS[card].parts.map((part) => part.verse);
+  if (!on) verses.filter(isHearted).forEach((verse) => setHeart(verse, false));
+  else if (!hasHeart(card)) setHeart(verses[0], true);
+}
 
 /** @returns {number[]} verses, newest first */
 export const heartedVerses = () =>

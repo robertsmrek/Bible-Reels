@@ -28,4 +28,4 @@ export const SOURCE = [
   ['Ján', 'Jn', 1, [verses(3, 'Lebo Boh tak miloval svet.')], '0'],
   ['Enoch', 'En', 2, [verses(2)], '0'],
 ];
-globalThis.window = { BIBLE: SOURCE, GONE: [2] };
+globalThis.window = { BIBLE: SOURCE, GONE: [2], ADDED: [3, 10] };

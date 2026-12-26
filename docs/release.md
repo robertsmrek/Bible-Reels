@@ -13,6 +13,9 @@ npm test && npm run test:e2e
 git add -A && git commit && git push
 ```
 
+GitHub po pushnutí spustí tie isté testy (záložka Actions). Pages na ne nečakajú, chybná verzia sa teda zverejní aj tak,
+len sa o nej dozvieš hneď.
+
 Telefón stiahne novú verziu na pozadí. Ak ju nájde do 8 sekúnd od otvorenia, hneď sa obnoví, inak ju ukáže pri ďalšom
 otvorení.
 
@@ -51,4 +54,4 @@ do súkromného artefaktu. Postup sa v nej ukladá do účtu a hlas Lili tam nie
 ## Text úplne od začiatku
 
 Netreba, kým sa nezmenia zdrojové PDF. Skripty sú v `tools/text_import/` v poradí `parse_pdf.py`, `clean_text.py`,
-`parse_enoch.py`, `assemble.py`. Výsledok musí mať rovnaké poradie veršov, pozri [data.md](data.md).
+`parse_enoch.py`, `assemble.py`. Chýbajúce čísla veršov dopĺňa `restore_numbers.py`. Výsledok musí mať rovnaké poradie veršov, pozri [data.md](data.md).

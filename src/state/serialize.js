@@ -11,7 +11,7 @@ import { cleanLabels } from './notes.js';
 import { markRead, readRanges } from './reading.js';
 import { state } from './state.js';
 
-const FORMAT_VERSION = 2;
+const FORMAT_VERSION = 3;
 const MAX_NOTE_LENGTH = 2000;
 const ONE_DAY = 86_400_000;
 
@@ -67,15 +67,29 @@ const isVerse = (value) => value >= 0 && value < VERSES.length;
 const number = (value) => +value || 0;
 const planOrNone = (id) => (PLANS[id] ? id : '');
 
-// A correction of the text removed a few bogus verses, so positions saved in format 1 are shifted.
-const removedVerses = window.GONE || [];
-const shiftFromVersion1 = (verse) => verse - removedVerses.filter((removed) => removed < verse).length;
+// ---------- older formats ----------
+// Progress stores indexes of verses. Two corrections of the text have moved them:
+// version 2 removed bogus verses (window.GONE: their indexes in version 1),
+// version 3 split joined verses (window.ADDED: indexes in version 2 of the verses after which a new one was added).
 
-function mergeReadVerses(ranges, convert) {
+const removedVerses = window.GONE || [];
+const addedAfter = window.ADDED || [];
+const countBelow = (list, verse) => list.filter((other) => other < verse).length;
+
+/** Returns a function that converts a verse of an older format to the current one. */
+function verseConverter(version) {
+  const toVersion2 = version >= 2 ? (verse) => verse : (verse) => verse - countBelow(removedVerses, verse);
+  if (version >= 3) return toVersion2;
+  return (verse) => toVersion2(verse) + countBelow(addedAfter, toVersion2(verse));
+}
+
+function mergeReadVerses(ranges, version, convert) {
   for (const range of String(ranges || '').split(',')) {
     if (!/^\d+-\d+$/.test(range)) continue;
-    const [first, last] = range.split('-').map((verse) => convert(+verse));
-    if (first >= 0 && last < VERSES.length) for (let verse = first; verse <= last; verse++) markRead(verse);
+    const [first, last] = range.split('-').map(Number);
+    // the end of the last verse: the parts split from it have been read as well
+    const end = version >= 3 ? last : convert(last + 1) - 1;
+    if (end < VERSES.length) for (let verse = convert(first); verse <= end; verse++) markRead(verse);
   }
 }
 
@@ -85,14 +99,16 @@ function mergeHearts(stored, convert) {
   const oldTime = Math.max(1, number(stored.ts) - 1000);
   const hearts = stored.mk || Object.fromEntries(oldList.map((verse, i) => [convert(verse), oldTime + i]));
   for (const [verse, time] of Object.entries(hearts)) {
-    const isNewer = Number.isFinite(time) && Math.abs(time) > Math.abs(state.hearts[verse] || 0);
-    if (isVerse(+verse) && isNewer) state.hearts[verse] = time;
+    const current = stored.mk ? convert(+verse) : +verse;
+    const isNewer = Number.isFinite(time) && Math.abs(time) > Math.abs(state.hearts[current] || 0);
+    if (isVerse(current) && isNewer) state.hearts[current] = time;
   }
 }
 
-function mergeNotes(notes = {}) {
-  for (const [verse, note] of Object.entries(notes || {})) {
-    if (!isVerse(+verse) || number(note.t) <= (state.notes[verse]?.t || 0)) continue;
+function mergeNotes(notes, convert) {
+  for (const [storedVerse, note] of Object.entries(notes || {})) {
+    const verse = convert(+storedVerse);
+    if (!isVerse(verse) || number(note.t) <= (state.notes[verse]?.t || 0)) continue;
     const text = String(note.n || '').slice(0, MAX_NOTE_LENGTH);
     state.notes[verse] = { c: number(note.c), n: text, k: cleanLabels(note.k), t: +note.t };
   }
@@ -106,7 +122,7 @@ function mergeDays(days) {
   }
 }
 
-function mergePlanProgress(plans, isNewer) {
+function mergePlanProgress(plans, isNewer, convert) {
   for (const [id, progress] of Object.entries(plans || {})) {
     const mine = state.planProgress[id];
     const isFurther = !mine || progress.day > mine.day || (progress.day === mine.day && isNewer);
@@ -114,15 +130,20 @@ function mergePlanProgress(plans, isNewer) {
     state.planProgress[id] = {
       day: number(progress.day),
       on: String(progress.on || ''),
-      at: number(progress.at),
+      at: convert(number(progress.at)),
     };
   }
 }
 
-function mergeBookmark(bookmark) {
-  if (!bookmark || !Number.isInteger(bookmark.g) || bookmark.g >= VERSES.length) return;
+function mergeBookmark(bookmark, convert) {
+  if (!bookmark || !Number.isInteger(bookmark.g) || convert(bookmark.g) >= VERSES.length) return;
   if (number(bookmark.t) <= (state.bookmark?.t || 0)) return;
-  state.bookmark = { g: bookmark.g, q: number(bookmark.q), t: +bookmark.t, p: planOrNone(bookmark.p) };
+  state.bookmark = {
+    g: convert(bookmark.g),
+    q: number(bookmark.q),
+    t: +bookmark.t,
+    p: planOrNone(bookmark.p),
+  };
 }
 
 function takePlaceAndSettings(stored, convert) {
@@ -139,7 +160,7 @@ function takePlaceAndSettings(stored, convert) {
   const back = stored.back;
   state.returnTo =
     back && isVerse(back.g)
-      ? { g: +back.g, q: number(back.q), p: planOrNone(back.p), a: !!back.a, n: number(back.n) }
+      ? { g: convert(+back.g), q: number(back.q), p: planOrNone(back.p), a: !!back.a, n: number(back.n) }
       : null;
   state.savedAt = Math.min(+stored.ts, Date.now() + ONE_DAY); // a clock set to the future must not win for ever
 }
@@ -151,15 +172,16 @@ function takePlaceAndSettings(stored, convert) {
  */
 export function mergeStored(stored) {
   if (!stored || typeof stored !== 'object') return false;
-  const convert = stored.ver >= 2 ? (verse) => verse : shiftFromVersion1;
+  const version = stored.ver || 1;
+  const convert = verseConverter(version);
   const isNewer = number(stored.ts) > state.savedAt;
 
-  mergeReadVerses(stored.read, convert);
+  mergeReadVerses(stored.read, version, convert);
   mergeHearts(stored, convert);
-  mergeNotes(stored.notes);
+  mergeNotes(stored.notes, convert);
   mergeDays(stored.days);
-  mergePlanProgress(stored.plans, isNewer);
-  mergeBookmark(stored.bm);
+  mergePlanProgress(stored.plans, isNewer, convert);
+  mergeBookmark(stored.bm, convert);
   state.cardsTurned = Math.max(state.cardsTurned, number(stored.scrolls));
   state.secondsRead = Math.max(state.secondsRead, number(stored.sec));
   if (stored.doneOn > state.goalDoneOn) state.goalDoneOn = String(stored.doneOn);

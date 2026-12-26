@@ -85,6 +85,11 @@ class App:
         )
         self.page.wait_for_timeout(450)
 
+    def back(self):
+        """The back button of Android."""
+        self.page.go_back()
+        self.page.wait_for_timeout(100)
+
     @property
     def where(self) -> str:
         return self.page.inner_text("#where")

@@ -1,6 +1,7 @@
 /** Starts the app. start.js imports this file after the text is decrypted into window.BIBLE. */
 import { applyAppearance, initAppearance } from './lib/appearance.js';
 import { initHaptics } from './lib/haptics.js';
+import { initBackButton } from './pages/back-button.js';
 import { initPages } from './pages/index.js';
 import { openPage } from './pages/router.js';
 import { lili } from './playback/lili.js';
@@ -59,6 +60,7 @@ openPage('home');
 resumeReading();
 if (session.position < 0) setTimeout(onFeedResized, 300); // the screen had no size yet
 
+initBackButton();
 connectAccount(onAccountChange);
 lili?.init().catch(() => {});
 setTimeout(warmUpSearch, 2500);

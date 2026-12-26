@@ -14,6 +14,7 @@ const INVALID = 'Toto nie je platná záloha';
 
 export const backupPage = {
   tab: 'progress',
+  parent: 'settings',
   html: () => `${subpageTitle('Záloha', 'settings')}
     <p class="empty">Postup je ${storageStatus}. V zálohe je všetko: čo si prečítal, srdiečka, poznámky, záložka aj nastavenia.</p>
     <button class="go main" data-save-file>Uložiť zálohu do súboru</button><button class="go" data-load-file>Obnoviť zo súboru</button><input id="bf" type="file" hidden aria-label="Súbor zálohy">

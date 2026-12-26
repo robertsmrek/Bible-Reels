@@ -26,7 +26,7 @@ Nie je tu žiadna reaktivita. Stránky sa kreslia celé ako HTML cez `openPage(n
 atribútom a `pages/index.js` ju nájde v jednej tabuľke: `<button data-goal="15">` zavolá `actions.goal('15', button)`.
 Všetko, čo napísal používateľ, ide do HTML cez `escapeHtml()`.
 
-- **Nová stránka:** súbor v `src/pages/` s objektom `{tab, html, onOpen}`, riadok v `registerPages()` a akcia v `actions`.
+- **Nová stránka:** súbor v `src/pages/` s objektom `{tab, parent, html, onOpen}` (`parent` je kam vedie Späť), riadok v `registerPages()` a akcia v `actions`.
 - **Nová téma alebo príbeh:** jeden riadok v `src/content/`.
 - **Nové nastavenie:** pole v `state/state.js`, riadok v `SETTINGS` v `state/serialize.js` a prepínač
   v `pages/settings.js`.
@@ -40,6 +40,7 @@ Všetko, čo napísal používateľ, ide do HTML cez `escapeHtml()`.
 | `fixStandaloneHeight()` (`lib/appearance.js`) | iOS hlási appke na ploche nižšiu výšku (chyba WebKitu 313800). |
 | Hľadanie je obyčajné textové pole vo formulári | Predošlé pole na iPhone nepísalo, tento druh funguje aj pri hesle. |
 | `user-select: none` nie je na rodičoch polí | iOS by v nich mohol blokovať písanie. |
+| Jeden záznam v histórii prehliadača na každú otvorenú vrstvu (`pages/back-button.js`) | Tlačidlo Späť na Androide potom zavrie panel alebo stránku, nie appku. Na iOS je to vypnuté. |
 | Obrazy sú určené semienkom kapitoly | Kapitola má vždy rovnaký obraz. Zmena poradia volaní `random()` ho zmení. |
 | ONNX Runtime 1.18 s jedným vláknom | Viac vlákien potrebuje hlavičky, ktoré GitHub Pages nevie poslať. |
 
@@ -62,8 +63,6 @@ Priorita = (vplyv + riziko) × (6 − námaha), každé od 1 do 5.
 
 | Dlh | Vplyv | Riziko | Námaha | Priorita |
 | --- | --- | --- | --- | --- |
-| Testy sa nespúšťajú samé pri pushnutí (chýba GitHub Actions) | 2 | 3 | 1 | 25 |
-| Tlačidlo Späť na Androide zavrie appku namiesto panela | 3 | 3 | 2 | 24 |
 | Haptika, klávesnica a offline režim sa na skutočnom iPhone overujú len ručne | 3 | 4 | 4 | 14 |
 | Krátke kľúče v uložených záznamoch (`g`, `q`, `n`), opísané v `state/state.js` | 2 | 1 | 4 | 6 |
 | `tools/text_import/parse_pdf.py` je jednorazový a ťažko čitateľný | 1 | 1 | 4 | 4 |

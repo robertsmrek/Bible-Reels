@@ -93,6 +93,7 @@ export const discoverHtml = () => `${dayVerseHtml()}
 /** All stories of one group; which one is in session.storyGroup, so that a story can lead back here. */
 export const groupPage = {
   tab: 'library',
+  parent: 'library',
   html() {
     const stories = storiesInGroup(session.storyGroup).map(storyAt);
     const rows = stories.map(

@@ -6,7 +6,8 @@
 
 ```js
 window.BIBLE = [[názov, skratka, časť, kapitoly, motívy], …];
-window.GONE = […]; // falošné verše z verzie 1, len kvôli starým zálohám
+window.GONE = […];  // opravy textu, ktoré posunuli poradie veršov,
+window.ADDED = […]; // aby sa dal prepočítať starší uložený postup
 ```
 
 - **časť**: 0 Starý zákon, 1 Nový zákon, 2 mimo Biblie
@@ -25,7 +26,8 @@ Je v `localStorage` pod `biblia-v1`, v zálohe a vo verzii pre Claude aj v účt
 
 Porušenie nespôsobí chybu, len potichu pokazí postup ľuďom, ktorí appku používajú.
 
-1. **Poradie veršov.** Postup ukladá poradové čísla. Novú knihu pridaj len na koniec, verše nevkladaj ani nemaž.
+1. **Poradie veršov.** Postup ukladá poradové čísla. Novú knihu pridaj na koniec. Ak treba verš rozdeliť alebo zmazať,
+   zvýš `FORMAT_VERSION` a doplň prepočet v `verseConverter()` (`state/serialize.js`), ako to robí `ADDED`.
 2. **Názvy uložených polí** (`read`, `mk`, `bm`, …) a kľúče plánov (`rok`, `nz`, …).
 3. **Poradie motívov** v `MOTIFS`.
 4. **Kľúče v `localStorage`** a názov cache `hlas-1`.

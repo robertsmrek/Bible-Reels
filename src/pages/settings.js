@@ -29,6 +29,7 @@ const minutes = (n) => [n, `${n} min`];
 
 export const settingsPage = {
   tab: 'progress',
+  parent: 'progress',
   keepsScroll: true,
   html() {
     const plan = state.planId ? escapeHtml(PLANS[state.planId].name) : 'Voľné čítanie';

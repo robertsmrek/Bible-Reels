@@ -6,7 +6,7 @@ import { newPlanProgress, state } from '../state/state.js';
 import { save } from '../state/sync.js';
 import { PLANS, dailyLength } from '../text/plans.js';
 import { subpageTitle } from './parts.js';
-import { openPage } from './router.js';
+import { openPage, parentOf } from './router.js';
 
 const optionHtml = (id, name, about, status = '') => {
   const isOn = state.planId === id;
@@ -21,8 +21,13 @@ function planHtml([id, plan]) {
   return optionHtml(id, plan.name, `${plan.about} Asi ${formatReadingTime(dailyLength(id))} denne.`, status);
 }
 
+/** Back to the settings or to reading if the user came from there. */
+const parent = () =>
+  ['settings', 'home'].includes(session.pageBeforePlans) ? session.pageBeforePlans : 'progress';
+
 export const plansPage = {
   tab: 'progress',
+  parent,
   keepsScroll: true,
   html: () => `${subpageTitle('Plán čítania', 'leave-plans')}
     <div class="pick">${optionHtml('', 'Voľné čítanie', 'Čítaš, čo chceš, bez denného rozpisu.')}${Object.entries(PLANS).map(planHtml).join('')}</div>
@@ -32,10 +37,7 @@ export const plansPage = {
 
 export const planActions = {
   plans: () => openPage('plans'),
-  leavePlans() {
-    const previous = session.pageBeforePlans;
-    openPage(['settings', 'home'].includes(previous) ? previous : 'progress');
-  },
+  leavePlans: () => openPage(parentOf('plans')),
   plan(id) {
     const previous = state.planId;
     if (id) {

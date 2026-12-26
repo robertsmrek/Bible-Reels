@@ -7,7 +7,7 @@ import { togglePlaying } from '../playback/player.js';
 import { openStudio } from '../share/studio.js';
 import { openChapterMenu } from '../sheets/chapter-menu.js';
 import { openNoteEditor } from '../sheets/note-editor.js';
-import { isHearted, setHeart } from '../state/notes.js';
+import { hasHeart, toggleHeart } from '../state/notes.js';
 import { LIBRARY_TAB, state } from '../state/state.js';
 import { save } from '../state/sync.js';
 import { storyAt } from '../text/collections.js';
@@ -20,12 +20,11 @@ import { session, unreadCardsInDeck } from './session.js';
 const DOUBLE_TAP_MS = 320;
 
 /** The heart button turns the heart on and off, a double tap only on. */
-function toggleHeart({ onlyOn = false } = {}) {
-  const verse = firstVerseOf(session.card);
+function onHeart({ onlyOn = false } = {}) {
   const button = $('#mark');
   const icon = button.querySelector('svg');
-  const isOn = onlyOn || !isHearted(verse);
-  if (isOn !== isHearted(verse)) setHeart(verse, isOn);
+  const isOn = onlyOn || !hasHeart(session.card);
+  toggleHeart(session.card, isOn);
   save();
   updateHeader();
   buzz(isOn ? 14 : 8);
@@ -79,12 +78,12 @@ export function initActions() {
     }
     lastTap = 0;
     allowTextTick();
-    toggleHeart({ onlyOn: true });
+    onHeart({ onlyOn: true });
     showFlyingHeart(event);
   });
 
   $('#who').onclick = openChapterMenu;
-  $('#mark').onclick = () => toggleHeart();
+  $('#mark').onclick = () => onHeart();
   $('#share').onclick = () => {
     buzz(8);
     spring($('#share svg'), 0.8, 1.15);

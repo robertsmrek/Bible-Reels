@@ -8,6 +8,7 @@ import pathlib
 import re
 
 from pick_motifs import pick_motifs
+from restore_numbers import restore_numbers
 
 PRIVATE = pathlib.Path(__file__).resolve().parents[2] / "private"
 IMPORT = PRIVATE / "import"
@@ -123,6 +124,19 @@ def main():
     ]
     abbreviations = [book["abbr"] for book in bible["books"]]
     motifs = pick_motifs(list(zip(abbreviations, chapters)), min_score=0.55)
+
+    # Indexes (in version 2 of the text) of the verses after which a new one was added.
+    added = []
+    first_verse = 0
+    for abbreviation, book_chapters in zip(abbreviations, chapters):
+        starts = []
+        for chapter in book_chapters:
+            starts.append(first_verse)
+            first_verse += len(chapter)
+        added += [
+            starts[chapter] + position for chapter, position in restore_numbers(abbreviation, book_chapters)
+        ]
+
     books = [
         [name, abbreviation, book["t"], book_chapters, book_motifs]
         for name, abbreviation, book, book_chapters, book_motifs in zip(
@@ -134,7 +148,9 @@ def main():
     books.append(["Enoch", "En", OUTSIDE_BIBLE, enoch, enoch_motifs])
 
     data = json.dumps(books, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    script = f"window.BIBLE={data};window.GONE={json.dumps(bible['removed'])};"
+    script = (
+        f"window.BIBLE={data};window.GONE={json.dumps(bible['removed'])};window.ADDED={json.dumps(added)};"
+    )
     (PRIVATE / "data.js").write_text(script)
     print(len(books), "kníh,", sum(len(c) for b in books for c in b[3]), "veršov")
 
